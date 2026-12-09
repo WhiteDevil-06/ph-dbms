@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from backend.app.api.auth import router as auth_router
+from backend.app.api.operational import router as operational_router
 from backend.app.core.config import settings
 from backend.app.core.security import (
     AuthenticatedPrincipal,
@@ -67,10 +68,12 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Total-Count"],
 )
 
-# Mount Auth & RBAC Router
+# Mount Auth & RBAC Router and Operational DBMS Router
 app.include_router(auth_router)
+app.include_router(operational_router)
 
 
 # --- Pydantic Schemas for Simulation ---

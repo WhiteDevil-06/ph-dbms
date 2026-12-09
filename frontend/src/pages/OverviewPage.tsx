@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -8,7 +9,6 @@ import {
   RefreshCw,
   ShieldAlert,
   SlidersHorizontal,
-  CircleHelp,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
@@ -30,45 +30,111 @@ import {
 import { SimulationControls } from "../components/SimulationControls";
 import { getApiErrorMessage } from "../api/client";
 import { useAuth } from "../context/useAuth";
+import {
+  useAnalyticsOverview,
+  useOperationOutcomesAnalytics,
+} from "../hooks/useOperational";
 import { useHealth, useSimulationStatus } from "../hooks/useSystem";
-import { useState } from "react";
 
-const metrics = [
-  { label: "Total sessions", key: "sessions", icon: <Activity size={18} />, tone: "teal" as const },
-  { label: "Active tasks", key: null, icon: <ClipboardList size={18} />, tone: "blue" as const },
-  { label: "Completed operations", key: null, icon: <Boxes size={18} />, tone: "violet" as const },
-  { label: "Open system events", key: null, icon: <ShieldAlert size={18} />, tone: "amber" as const },
-  { label: "Avg. detection confidence", key: null, icon: <Eye size={18} />, tone: "blue" as const },
-];
+const OUTCOME_COLORS: Record<string, string> = {
+  Success: "#14877d",
+  Failure: "#d77d55",
+  Timeout: "#d7a940",
+  "In Progress": "#4b83c3",
+};
+
+function formatTimestamp(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString();
+  } catch {
+    return iso;
+  }
+}
 
 export function OverviewPage() {
   const [controlsOpen, setControlsOpen] = useState(false);
   const { user, isAdmin } = useAuth();
   const status = useSimulationStatus();
   const health = useHealth();
-  const counts = status.data?.counts;
+  const overview = useAnalyticsOverview();
+  const outcomes = useOperationOutcomesAnalytics();
+
+  const ov = overview.data;
+  const pieData = (outcomes.data?.by_status ?? []).filter((item) => item.count > 0);
+
+  const metrics = [
+    {
+      label: "Total sessions",
+      value: overview.isLoading ? "—" : (ov?.total_sessions ?? status.data?.counts.sessions ?? 0),
+      footnote: ov ? `${ov.active_sessions} active · MySQL` : "MySQL session lifecycle",
+      icon: <Activity size={18} />,
+      tone: "teal" as const,
+    },
+    {
+      label: "Tasks (active / total)",
+      value: overview.isLoading ? "—" : ov ? `${ov.active_tasks} / ${ov.total_tasks}` : "—",
+      footnote: ov ? `${ov.completed_tasks} completed · ${ov.failed_tasks} failed` : "MySQL task queue",
+      icon: <ClipboardList size={18} />,
+      tone: "blue" as const,
+    },
+    {
+      label: "Completed operations",
+      value: overview.isLoading ? "—" : (ov?.completed_operations ?? "—"),
+      footnote:
+        ov?.overall_success_rate != null
+          ? `${ov.overall_success_rate}% success across ${ov.total_operations} ops`
+          : "MySQL robotic actuation",
+      icon: <Boxes size={18} />,
+      tone: "violet" as const,
+    },
+    {
+      label: "Open system events",
+      value: overview.isLoading ? "—" : (ov?.open_system_events ?? "—"),
+      footnote: ov ? `${ov.total_system_events} total diagnostic logs` : "MySQL fault & event log",
+      icon: <ShieldAlert size={18} />,
+      tone: "amber" as const,
+    },
+    {
+      label: "Avg. detection confidence",
+      value: overview.isLoading
+        ? "—"
+        : ov?.avg_detection_confidence != null
+          ? `${(ov.avg_detection_confidence * 100).toFixed(1)}%`
+          : "—",
+      footnote: ov
+        ? `${ov.total_detections.toLocaleString()} MongoDB observations`
+        : "MongoDB vision detections",
+      icon: <Eye size={18} />,
+      tone: "blue" as const,
+    },
+  ];
+
+  const isRefreshing =
+    status.isFetching || health.isFetching || overview.isFetching || outcomes.isFetching;
 
   return (
     <>
       <PageHeader
         description={
           isAdmin
-            ? `Signed in as ${user?.full_name} (ADMIN) — full simulation generation, purge controls, and security audit access enabled.`
-            : `Signed in as ${user?.full_name} (OPERATOR) — monitoring and non-destructive simulation generation enabled; data purge & audit views require ADMIN.`
+            ? `Signed in as ${user?.full_name} (ADMIN) — full simulation generation, purge controls, operational analytics, and security audit access enabled.`
+            : `Signed in as ${user?.full_name} (OPERATOR) — monitoring, operational analytics, and non-destructive simulation generation enabled.`
         }
         title="Operations overview"
         actions={
           <>
             <button
               className="button button--secondary"
-              disabled={status.isFetching || health.isFetching}
+              disabled={isRefreshing}
               onClick={() => {
                 void status.refetch();
                 void health.refetch();
+                void overview.refetch();
+                void outcomes.refetch();
               }}
               type="button"
             >
-              <RefreshCw size={16} className={status.isFetching ? "spin" : ""} />
+              <RefreshCw size={16} className={isRefreshing ? "spin" : ""} />
               Refresh
             </button>
             <button
@@ -92,22 +158,12 @@ export function OverviewPage() {
       <section aria-label="Simulation dataset metrics" className="metrics-grid">
         {metrics.map((metric) => (
           <MetricCard
-            footnote={
-              metric.key
-                ? "Count reported by simulation status"
-                : "Requires a backend analytics/read endpoint"
-            }
+            footnote={metric.footnote}
             icon={metric.icon}
             key={metric.label}
             label={metric.label}
             tone={metric.tone}
-            value={
-              status.isLoading
-                ? "—"
-                : metric.key
-                  ? (counts?.[metric.key as keyof typeof counts] ?? "—")
-                  : "—"
-            }
+            value={metric.value}
           />
         ))}
       </section>
@@ -180,7 +236,7 @@ export function OverviewPage() {
           <div className="section-heading">
             <div>
               <p className="eyebrow">OPERATIONAL REPORTING</p>
-              <h2>Outcomes & recent activity</h2>
+              <h2>Outcomes &amp; recent activity</h2>
             </div>
             <span className="section-icon section-icon--blue">
               <Activity size={18} />
@@ -193,28 +249,39 @@ export function OverviewPage() {
                   <h3>Operation outcomes</h3>
                   <p>Success, failure, and timeout distribution</p>
                 </div>
-                <CircleHelp size={15} aria-label="Requires operation analytics API" />
+                <Link className="text-link" to="/analytics">
+                  Analytics <ArrowUpRight size={14} />
+                </Link>
               </div>
               <div className="overview-chart">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={[]}
-                      dataKey="count"
-                      nameKey="name"
-                      outerRadius="72%"
-                    >
-                      <Cell fill="#14877d" />
-                      <Cell fill="#d77d55" />
-                      <Cell fill="#d7a940" />
-                    </Pie>
-                    <Tooltip />
-                    <Legend />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="overview-chart__empty">
-                  Operation outcomes endpoint unavailable
-                </div>
+                {pieData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={pieData}
+                        dataKey="count"
+                        nameKey="name"
+                        innerRadius="42%"
+                        outerRadius="72%"
+                      >
+                        {pieData.map((entry) => (
+                          <Cell
+                            fill={OUTCOME_COLORS[entry.name] ?? "#6e7c89"}
+                            key={entry.name}
+                          />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                      <Legend />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="overview-chart__empty">
+                    {outcomes.isLoading
+                      ? "Loading operation outcomes…"
+                      : "Generate simulated data to view outcome ratios"}
+                  </div>
+                )}
               </div>
               <div className="chart-legend">
                 <span><i className="legend-dot legend-dot--success" /> Success</span>
@@ -228,13 +295,31 @@ export function OverviewPage() {
                   <h3>Recent activity</h3>
                   <p>Latest tasks and system events</p>
                 </div>
-                <span className="record-count">Awaiting API</span>
+                <span className="record-count">
+                  {ov?.recent_activity.length ?? 0} items
+                </span>
               </div>
-              <div className="activity-empty">
-                <Activity size={19} />
-                <strong>Activity feed unavailable</strong>
-                <span>Task and system-event read endpoints are not implemented.</span>
-              </div>
+              {overview.isLoading ? (
+                <LoadingState label="Loading recent activity" />
+              ) : ov && ov.recent_activity.length > 0 ? (
+                <ul className="activity-feed">
+                  {ov.recent_activity.slice(0, 5).map((item) => (
+                    <li className="activity-feed__item" key={`${item.item_type}-${item.item_id}`}>
+                      <div>
+                        <strong>{item.title}</strong>
+                        <span>{formatTimestamp(item.timestamp)}</span>
+                      </div>
+                      <StatusPill status={item.status} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="activity-empty">
+                  <Activity size={19} />
+                  <strong>No activity recorded yet</strong>
+                  <span>Use Simulation controls to generate a dataset.</span>
+                </div>
+              )}
               <Link className="text-link" to="/events">
                 Open system events <ArrowUpRight size={15} />
               </Link>

@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
-  CheckCircle2,
   Clock,
   Database,
   Eye,
@@ -9,7 +8,6 @@ import {
   KeyRound,
   Lock,
   ShieldCheck,
-  UserCog,
 } from "lucide-react";
 import { Alert, SimulationBanner, StatusPill } from "../components/Primitives";
 import { getApiErrorMessage } from "../api/client";
@@ -57,17 +55,11 @@ export function LoginPage() {
     }
   };
 
-  const fillDemoAccount = (demoUser: string, demoPass: string) => {
-    setUsername(demoUser);
-    setPassword(demoPass);
-    setErrorMessage(null);
-  };
-
   return (
     <div className="auth-shell">
       <SimulationBanner />
       <div className="auth-stage">
-        <div className="auth-grid">
+        <div className="auth-grid auth-grid--single">
           <section className="auth-card surface-card" aria-label="JWT Sign In">
             <div className="auth-card__brand">
               <div className="auth-brand-mark">
@@ -80,7 +72,7 @@ export function LoginPage() {
             </div>
 
             <p className="auth-card__subtitle">
-              Authenticate with your assigned role account to obtain a signed HS256 JWT session
+              Authenticate with your assigned account to obtain a signed HS256 JWT session
               (8-hour shift validity with server-side logout revocation).
             </p>
 
@@ -123,7 +115,7 @@ export function LoginPage() {
                   id="login-username"
                   name="username"
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter username (e.g. admin or operator)"
+                  placeholder="Enter your username"
                   required
                   type="text"
                   value={username}
@@ -176,81 +168,6 @@ export function LoginPage() {
               </span>
             </div>
           </section>
-
-          <aside className="auth-roles-card surface-card" aria-label="Role differentiation accounts">
-            <p className="eyebrow">SIMULATED RBAC DEMO ACCOUNTS</p>
-            <h2>Role Differentiation Guide</h2>
-            <p className="auth-roles-card__intro">
-              Select a role below to test server-enforced RBAC across the dashboard and FastAPI
-              endpoints. All actions are recorded in the security audit log.
-            </p>
-
-            <div className="demo-role-list">
-              <article className="demo-role-box demo-role-box--admin">
-                <div className="demo-role-box__header">
-                  <div>
-                    <span className="role-badge role-badge--admin">
-                      <ShieldCheck size={12} /> ADMIN
-                    </span>
-                    <h3>Packhouse System Admin</h3>
-                  </div>
-                  <button
-                    className="button button--secondary demo-fill-btn"
-                    onClick={() => fillDemoAccount("admin", "Admin@1234")}
-                    type="button"
-                  >
-                    Fill Admin
-                  </button>
-                </div>
-                <p className="demo-role-creds">
-                  Username: <code>admin</code> · Password: <code>Admin@1234</code>
-                </p>
-                <ul className="demo-role-perms">
-                  <li>
-                    <CheckCircle2 size={13} /> Full Overview &amp; operational monitoring
-                  </li>
-                  <li>
-                    <CheckCircle2 size={13} /> Generate, clear-before-generate &amp; purge datasets
-                  </li>
-                  <li>
-                    <CheckCircle2 size={13} /> Access Security &amp; Audit Logs (<code>/security</code>)
-                  </li>
-                </ul>
-              </article>
-
-              <article className="demo-role-box demo-role-box--operator">
-                <div className="demo-role-box__header">
-                  <div>
-                    <span className="role-badge role-badge--operator">
-                      <UserCog size={12} /> OPERATOR
-                    </span>
-                    <h3>Robotics Line Operator</h3>
-                  </div>
-                  <button
-                    className="button button--secondary demo-fill-btn"
-                    onClick={() => fillDemoAccount("operator", "Operator@1234")}
-                    type="button"
-                  >
-                    Fill Operator
-                  </button>
-                </div>
-                <p className="demo-role-creds">
-                  Username: <code>operator</code> · Password: <code>Operator@1234</code>
-                </p>
-                <ul className="demo-role-perms">
-                  <li>
-                    <CheckCircle2 size={13} /> View Overview &amp; operational monitoring
-                  </li>
-                  <li>
-                    <CheckCircle2 size={13} /> Trigger non-destructive dataset generation
-                  </li>
-                  <li className="demo-role-perms--restricted">
-                    <Lock size={13} /> Restricted (HTTP 403): Data purge/reset &amp; Admin audit logs
-                  </li>
-                </ul>
-              </article>
-            </div>
-          </aside>
         </div>
       </div>
     </div>

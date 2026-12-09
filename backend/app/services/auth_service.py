@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 import logging
+import time
 from typing import List
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -43,10 +44,22 @@ def _to_user_profile(user: AppUser) -> UserProfile:
     )
 
 
-def ensure_auth_tables_and_seed_users(db_session: Session | None = None) -> bool:
+def ensure_auth_tables_and_seed_users(
+    db_session: Session | None = None,
+    *,
+    retries: int = 5,
+    retry_delay_seconds: float = 2.0,
+) -> bool:
     """Idempotently ensure auth tables exist and seed the ADMIN and OPERATOR demo accounts."""
     if db_session is None:
-        if not check_mysql_connection():
+        connected = False
+        for attempt in range(max(1, retries)):
+            if check_mysql_connection():
+                connected = True
+                break
+            if attempt < retries - 1:
+                time.sleep(retry_delay_seconds)
+        if not connected:
             logger.warning("MySQL unavailable during auth bootstrap; skipping table/user seed.")
             return False
         Base.metadata.create_all(
@@ -122,6 +135,9 @@ def authenticate_user(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many failed login attempts. Please wait a few minutes and try again.",
         )
+
+    if db.query(AppUser).count() == 0:
+        ensure_auth_tables_and_seed_users(db_session=db)
 
     user = auth_repository.get_user_by_username(db, normalized_username)
     if user is None or not user.is_active or not verify_password(password, user.password_hash):

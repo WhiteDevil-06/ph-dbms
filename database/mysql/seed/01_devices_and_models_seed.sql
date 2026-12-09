@@ -18,6 +18,6 @@ INSERT INTO device (device_id, device_name, device_type, device_status, descript
 -- Seed AI Models
 -- ------------------------------------------------------------------------------
 INSERT INTO ai_model (model_id, model_name, model_version, configuration, provenance) VALUES
-('model-yolov8-grading-v1', 'YOLOv8 Produce Grading', '1.0.0', '{"input_resolution": [640, 640], "confidence_threshold": 0.65, "classes": ["GRADE_A_APPLE", "GRADE_B_APPLE", "REJECT_APPLE"]}', 'SIMULATED'),
-('model-defect-detect-v2', 'ResNet Surface Defect Classifier', '2.1.0', '{"input_resolution": [224, 224], "defect_types": ["BRUISE", "PUNCTURE", "SCAB", "SUNBURN"]}', 'SIMULATED');
+('model-yolov8-grading-v1', 'YOLOv8 Produce Grading', '1.0.0', '{"input_resolution": [640, 640], "confidence_threshold": 0.70, "classes": ["GRADE_A_APPLE", "GRADE_B_APPLE", "BLEMISHED_APPLE", "REJECT_APPLE", "GRADE_A_CITRUS", "GRADE_B_CITRUS"]}', 'SIMULATED'),
+('model-defect-detect-v2', 'ResNet Surface Defect Classifier', '2.1.0', '{"input_resolution": [224, 224], "confidence_threshold": 0.70, "defect_types": ["BRUISE", "PUNCTURE", "SCAB", "SUNBURN"]}', 'SIMULATED');
 

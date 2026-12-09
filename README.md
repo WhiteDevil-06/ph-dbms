@@ -38,16 +38,20 @@ The **Post-Harvest DBMS** is strictly an **operational analytics and persistence
 
 ```text
 [ Seeded Data Simulator / Test Harness ]
-                   ↓ (JSON / REST Payloads)
-       [ FastAPI Application Layer ]
-        ├── Validation & Core Services
-        ├── MySQL SQLAlchemy Repository  ──→  [ MySQL 8.4 LTS ] (Sessions, Tasks, Operations, Devices)
-        └── MongoDB PyMongo Repository   ──→  [ MongoDB 8.0 ] (Detections, Inference, Telemetry Logs)
-                   ↓ (REST HTTP/JSON API)
-       [ React / TypeScript Dashboard ]
-        ├── Overview & Session Monitor
-        ├── Detection Metadata & Analytics
-        └── Persistent "SIMULATION DATA" Indicator
+                   ↓ (Deterministic Seeded Records)
+       [ FastAPI Application Layer (:8000) ]
+        ├── JWT Auth, RBAC (ADMIN / OPERATOR) & Audit Log
+        ├── Validation, Operational & Analytics Services
+        ├── MySQL SQLAlchemy Repository  ──→  [ MySQL 8.4 LTS ] (Sessions, Tasks, Operations, Decisions, Devices, AI Models, Events, Auth)
+        └── MongoDB PyMongo Repository   ──→  [ MongoDB 8.0 ]   (Detections, AI Inference Metadata, Telemetry Logs)
+                   ↓ (REST HTTP/JSON API + Bearer JWT)
+       [ React / TypeScript Dashboard (:5173) ]
+        ├── Overview KPIs, Simulation Controls & Outcome Mix
+        ├── Sessions, Tasks (List/Kanban), Operations & Decisions
+        ├── Detections (SVG Spatial Preview), System Events (PATCH Resolve)
+        ├── Analytics (Recharts), Equipment & AI Model Registry
+        ├── Security & Access Control (/security)
+        └── Persistent "SIMULATION DATA ACTIVE" Banner
 ```
 
 ---
@@ -71,9 +75,10 @@ Comprehensive documentation is organized inside `docs/`:
   - [DATA_OWNERSHIP_MATRIX.md](docs/database/DATA_OWNERSHIP_MATRIX.md): SQL vs NoSQL store allocation matrix.
   - [MYSQL_DESIGN.md](docs/database/MYSQL_DESIGN.md): Relational tables, indexes, constraints, and audit log.
   - [MONGODB_DESIGN.md](docs/database/MONGODB_DESIGN.md): Document collections, JSON schemas, and indexing.
-- **Interfaces & Operations**:
+- **Interfaces, Security & Operations**:
   - [API_CONTRACT.md](docs/api/API_CONTRACT.md): FastAPI REST endpoints, schemas, and error responses.
   - [SIMULATION_SPEC.md](docs/simulation/SIMULATION_SPEC.md): Deterministic generator logic, states, and scenarios.
+  - [SECURITY_AND_VALIDATION_PROOF.md](docs/security/SECURITY_AND_VALIDATION_PROOF.md): JWT, RBAC, revocation, and validation report.
   - [DECISION_LOG.md](docs/decisions/DECISION_LOG.md): Architectural and schema decisions log.
   - [TEAM_RESPONSIBILITIES.md](docs/team/TEAM_RESPONSIBILITIES.md): Role boundaries and collaboration workflow.
 
@@ -83,42 +88,55 @@ Comprehensive documentation is organized inside `docs/`:
 
 See [TECH_STACK.md](docs/architecture/TECH_STACK.md) for full environmental prerequisite instructions.
 
-### 1. Prerequisites Check
-- Windows 11
-- Python 3.13+ installed
-- Node.js LTS (v24+) & npm installed
-- MySQL 8.4 LTS & MongoDB 8.0 (native Windows services or Docker Desktop)
+### Option A: Docker Compose (Recommended — MySQL + MongoDB + FastAPI)
+1. Start **Docker Desktop**, then build and start the database and backend containers:
+   ```powershell
+   docker compose up --build -d
+   docker compose ps
+   ```
+   - MySQL 8.4 initializes schema, device/AI model seeds, and auth tables automatically on a fresh volume (`localhost:3306`).
+   - MongoDB 8.0 creates `$jsonSchema`-validated `detections` and `telemetry_logs` collections and indexes (`localhost:27017`).
+   - FastAPI runs at `http://localhost:8000` (Swagger UI: `http://localhost:8000/docs`, Health check: `http://localhost:8000/health`).
+2. Start the React dashboard in a second terminal:
+   ```powershell
+   cd frontend
+   npm install
+   npm run dev
+   ```
+   - Open `http://localhost:5173` (Vite proxies `/api` and `/health` to `http://localhost:8000`).
+   - Sign in using your configured `ADMIN` or `OPERATOR` credentials (`DEFAULT_ADMIN_PASSWORD` / `DEFAULT_OPERATOR_PASSWORD` in `.env` or [config.py](backend/app/core/config.py)), then open **Simulation controls** on Overview to generate a dataset.
 
-### 2. Environment Setup
+### Option B: Local Python `.venv` + Docker Databases
 ```powershell
-# Copy environment template
-Copy-Item .env.example .env
+# Start only MySQL and MongoDB in Docker
+docker compose up -d mysql mongodb
 
 # Create and activate Python virtual environment
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 
-# Install backend dependencies
+# Install backend dependencies and run FastAPI locally
 pip install -r backend/requirements.txt
+uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-### 3. Run Deterministic Simulation Data Generator
+### Deterministic Simulation CLI
 ```powershell
-# Synthesize simulated data in dry-run mode (or insert if DBs are running)
+# Synthesize simulated data in dry-run mode (or --mode insert when DBs are running)
 python -m simulator.generators.main --seed 42 --scale demo --mode dry-run
 ```
 
-### 4. Run Automated Test Suite
+### Automated Tests & Frontend Checks
 ```powershell
-pytest backend/tests -v
-```
+# Backend test suite (30 tests: models, database, simulator, auth/RBAC, operational APIs)
+.venv\Scripts\python.exe -m pytest backend/tests -v
 
-### 5. Run FastAPI Backend Server
-```powershell
-uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+# Frontend static checks & production build
+cd frontend
+npm run typecheck
+npm run lint
+npm run build
 ```
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- Health check: `http://127.0.0.1:8000/health`
 
 ---
 

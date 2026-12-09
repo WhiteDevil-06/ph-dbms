@@ -43,6 +43,8 @@ function useRefreshSystemData() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: systemKeys.simulation }),
       queryClient.invalidateQueries({ queryKey: systemKeys.health }),
+      queryClient.invalidateQueries({ queryKey: ["operational"] }),
+      queryClient.invalidateQueries({ queryKey: ["analytics"] }),
     ]);
   };
 }

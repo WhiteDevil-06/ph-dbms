@@ -85,8 +85,15 @@ DEFAULT_MODELS: List[Dict[str, Any]] = [
         "model_version": "1.0.0",
         "configuration": {
             "input_resolution": [640, 640],
-            "confidence_threshold": 0.65,
-            "classes": ["GRADE_A_APPLE", "GRADE_B_APPLE", "REJECT_APPLE", "BLEMISHED_APPLE"],
+            "confidence_threshold": 0.70,
+            "classes": [
+                "GRADE_A_APPLE",
+                "GRADE_B_APPLE",
+                "BLEMISHED_APPLE",
+                "REJECT_APPLE",
+                "GRADE_A_CITRUS",
+                "GRADE_B_CITRUS",
+            ],
         },
         "provenance": "SIMULATED",
     },
@@ -96,6 +103,7 @@ DEFAULT_MODELS: List[Dict[str, Any]] = [
         "model_version": "2.1.0",
         "configuration": {
             "input_resolution": [224, 224],
+            "confidence_threshold": 0.70,
             "defect_types": ["BRUISE", "PUNCTURE", "SCAB", "SUNBURN"],
         },
         "provenance": "SIMULATED",

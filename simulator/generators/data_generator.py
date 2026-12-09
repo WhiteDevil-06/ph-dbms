@@ -152,6 +152,9 @@ class SimulationGenerator:
                 # 4. Detections associated with Task & Session
                 detections_for_task = max(2, int(self.profile.detections_per_session / self.profile.tasks_per_session))
                 cam_device = self.rng.choice(camera_devices) if camera_devices else "dev-cam-rgb-01"
+                defect_types = dataset.models[1]["configuration"].get(
+                    "defect_types", ["BRUISE", "PUNCTURE", "SCAB", "SUNBURN"]
+                )
 
                 task_detections = []
                 for d_idx in range(detections_for_task):
@@ -162,24 +165,40 @@ class SimulationGenerator:
                     # Realistic confidence score: mostly 0.82 - 0.99, occasionally < 0.70 (Scenario B)
                     is_low_confidence = self.rng.random() < 0.10
                     if is_low_confidence:
-                        confidence = round(self.rng.uniform(0.48, 0.68), 3)
+                        confidence = float(round(self.rng.uniform(0.48, 0.68), 3))
                     else:
-                        confidence = round(self.rng.uniform(0.82, 0.985), 3)
+                        confidence = float(round(self.rng.uniform(0.82, 0.985), 3))
 
-                    # Bounding box normalized coordinates [0.0, 1.0]
-                    xmin = round(self.rng.uniform(0.05, 0.65), 3)
-                    ymin = round(self.rng.uniform(0.05, 0.65), 3)
-                    box_w = round(self.rng.uniform(0.12, 0.28), 3)
-                    box_h = round(self.rng.uniform(0.12, 0.28), 3)
-                    xmax = min(1.0, round(xmin + box_w, 3))
-                    ymax = min(1.0, round(ymin + box_h, 3))
+                    # Bounding box normalized coordinates [0.0, 1.0] (explicit float for MongoDB double schema)
+                    xmin = float(round(self.rng.uniform(0.05, 0.65), 3))
+                    ymin = float(round(self.rng.uniform(0.05, 0.65), 3))
+                    box_w = float(round(self.rng.uniform(0.12, 0.28), 3))
+                    box_h = float(round(self.rng.uniform(0.12, 0.28), 3))
+                    xmax = float(min(1.0, round(xmin + box_w, 3)))
+                    ymax = float(min(1.0, round(ymin + box_h, 3)))
 
                     frame_ref = f"frame_{det_time.strftime('%Y%m%d_%H%M%S')}_{d_idx:02d}.jpg"
+                    is_defective = "REJECT" in produce_class or "BLEMISHED" in produce_class
+                    defect_type = self.rng.choice(defect_types) if is_defective else None
+                    defect_pct = (
+                        float(round(self.rng.uniform(2.5, 9.5), 2))
+                        if is_defective
+                        else float(round(self.rng.uniform(0.0, 1.8), 2))
+                    )
+
+                    extra_meta: Dict[str, Any] = {
+                        "estimated_diameter_mm": float(round(self.rng.uniform(65.0, 88.0), 1)),
+                        "surface_defect_percentage": defect_pct,
+                        "lighting_condition_lux": self.rng.randint(750, 950),
+                    }
+                    if defect_type:
+                        extra_meta["defect_type"] = defect_type
+                        extra_meta["defect_classifier_model_id"] = defect_model
 
                     detection_doc = {
                         "detection_id": detection_id,
                         "session_id": session_id,
-                        "model_id": grading_model if "GRADE" in produce_class else defect_model,
+                        "model_id": grading_model,
                         "device_id": cam_device,
                         "detection_time": det_time,
                         "class_label": produce_class,
@@ -191,28 +210,75 @@ class SimulationGenerator:
                             "xmax": xmax,
                         },
                         "frame_reference": frame_ref,
-                        "extra_metadata": {
-                            "estimated_diameter_mm": round(self.rng.uniform(65.0, 88.0), 1),
-                            "surface_defect_percentage": round(self.rng.uniform(0.0, 4.5), 2),
-                            "lighting_condition_lux": self.rng.randint(750, 950),
-                        },
+                        "extra_metadata": extra_meta,
                         "provenance": "SIMULATED",
                         "created_at": det_time,
                     }
                     dataset.detections.append(detection_doc)
                     task_detections.append(detection_doc)
 
+                    # Secondary surface-defect verification pass with ResNet classifier for defective produce
+                    if is_defective and d_idx % 2 == 0:
+                        defect_det_time = det_time + timedelta(milliseconds=250)
+                        dataset.detections.append({
+                            "detection_id": self._generate_uuid("det"),
+                            "session_id": session_id,
+                            "model_id": defect_model,
+                            "device_id": cam_device,
+                            "detection_time": defect_det_time,
+                            "class_label": produce_class,
+                            "confidence_score": float(round(self.rng.uniform(0.84, 0.97), 3)),
+                            "bounding_box": {
+                                "ymin": ymin,
+                                "xmin": xmin,
+                                "ymax": ymax,
+                                "xmax": xmax,
+                            },
+                            "frame_reference": frame_ref,
+                            "extra_metadata": {
+                                "parent_detection_id": detection_id,
+                                "defect_type": defect_type,
+                                "surface_defect_percentage": defect_pct,
+                                "inference_stage": "SECONDARY_DEFECT_CLASSIFICATION",
+                            },
+                            "provenance": "SIMULATED",
+                            "created_at": defect_det_time,
+                        })
+
                 # 5. Autonomous Decision per Task
                 decision_id = self._generate_uuid("dec")
                 dec_time = task_start + timedelta(seconds=int(task_length_sec * 0.35))
                 primary_det = task_detections[0]
+                secondary_det_id = None
 
                 if primary_det["confidence_score"] < 0.70:
                     dec_type = "REINSPECTION"
                     action = "REINSPECT_PRODUCE"
+                    followup_time = min(task_end - timedelta(seconds=5), dec_time + timedelta(seconds=4))
+                    secondary_det_id = self._generate_uuid("det")
+                    followup_det = {
+                        "detection_id": secondary_det_id,
+                        "session_id": session_id,
+                        "model_id": grading_model,
+                        "device_id": cam_device,
+                        "detection_time": followup_time,
+                        "class_label": primary_det["class_label"],
+                        "confidence_score": float(round(self.rng.uniform(0.85, 0.96), 3)),
+                        "bounding_box": dict(primary_det["bounding_box"]),
+                        "frame_reference": f"reinsp_{primary_det['frame_reference']}",
+                        "extra_metadata": {
+                            "reinspection_of": primary_det["detection_id"],
+                            "inference_stage": "SECONDARY_VERIFICATION",
+                            "surface_defect_percentage": primary_det["extra_metadata"]["surface_defect_percentage"],
+                        },
+                        "provenance": "SIMULATED",
+                        "created_at": followup_time,
+                    }
+                    dataset.detections.append(followup_det)
                     rationale = (
                         f"Confidence {primary_det['confidence_score']} below threshold 0.70; "
-                        f"produce orientation ambiguous. Secondary verification scheduled."
+                        f"produce orientation ambiguous. Secondary verification scheduled "
+                        f"(follow-up confidence {followup_det['confidence_score']})."
                     )
                 elif "REJECT" in primary_det["class_label"] or "BLEMISHED" in primary_det["class_label"]:
                     dec_type = "DISCARD"
@@ -229,6 +295,15 @@ class SimulationGenerator:
                         f"Diameter {primary_det['extra_metadata']['estimated_diameter_mm']}mm meets grade criteria."
                     )
 
+                input_ref: Dict[str, Any] = {
+                    "primary_detection_id": primary_det["detection_id"],
+                    "confidence": primary_det["confidence_score"],
+                    "class": primary_det["class_label"],
+                    "model_id": primary_det["model_id"],
+                }
+                if secondary_det_id:
+                    input_ref["secondary_detection_id"] = secondary_det_id
+
                 decision_record = {
                     "decision_id": decision_id,
                     "session_id": session_id,
@@ -237,11 +312,7 @@ class SimulationGenerator:
                     "decision_type": dec_type,
                     "selected_action": action,
                     "rationale": rationale,
-                    "input_reference": {
-                        "primary_detection_id": primary_det["detection_id"],
-                        "confidence": primary_det["confidence_score"],
-                        "class": primary_det["class_label"],
-                    },
+                    "input_reference": input_ref,
                     "provenance": "SIMULATED",
                     "created_at": dec_time,
                 }

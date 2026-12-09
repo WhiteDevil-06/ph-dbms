@@ -205,17 +205,38 @@ export function StatusPill({
 }) {
   const normalized = status.toLowerCase();
   const tone =
-    normalized === "healthy" || normalized === "connected"
+    normalized === "healthy" ||
+    normalized === "connected" ||
+    normalized === "completed" ||
+    normalized === "success" ||
+    normalized === "online" ||
+    normalized === "resolved" ||
+    normalized === "simulated"
       ? "good"
-      : normalized === "degraded"
+      : normalized === "degraded" ||
+          normalized === "active" ||
+          normalized === "in_progress" ||
+          normalized === "warning" ||
+          normalized === "acknowledged" ||
+          normalized === "calibrating" ||
+          normalized === "paused"
         ? "warning"
-        : normalized === "unhealthy" || normalized === "disconnected"
+        : normalized === "unhealthy" ||
+            normalized === "disconnected" ||
+            normalized === "failed" ||
+            normalized === "failure" ||
+            normalized === "aborted" ||
+            normalized === "timeout" ||
+            normalized === "error" ||
+            normalized === "critical_fault" ||
+            normalized === "fault" ||
+            normalized === "open"
           ? "bad"
           : "neutral";
   return (
     <span className={`status-pill status-pill--${tone}`}>
       <span className="status-pill__dot" aria-hidden="true" />
-      {label ?? status}
+      {label ?? status.replace(/_/g, " ")}
     </span>
   );
 }

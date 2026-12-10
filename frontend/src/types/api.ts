@@ -267,3 +267,22 @@ export interface OperationOutcomesResponse {
   batch_trends: BatchSuccessTrend[];
   provenance: string;
 }
+
+export interface AnalyticsAISummaryResponse {
+  headline: string;
+  overview: string;
+  positives: string[];
+  concerns: string[];
+  recommendations: string[];
+  provider: string;
+  model_name: string;
+  generated_at: string;
+  data_snapshot: {
+    sessions?: number;
+    operations?: number;
+    detections?: number;
+    open_events?: number;
+    success_rate?: number | null;
+  };
+  provenance: string;
+}

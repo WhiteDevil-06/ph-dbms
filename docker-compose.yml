@@ -78,6 +78,8 @@ services:
       - SIMULATION_DEFAULT_SEED=42
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-ph-dbms-local-dev-jwt-secret-key-change-in-production-0123456789}
       - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-480}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.1-flash-lite}
     ports:
       - "8000:8000"
     volumes:

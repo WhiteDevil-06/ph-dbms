@@ -305,3 +305,90 @@ def test_system_events_patch_and_devices_registry(operational_client):
         ).status_code
         == 404
     )
+
+
+def test_analytics_ai_summary_auth_config_and_gemini_response(operational_client, monkeypatch):
+    client, dataset = operational_client
+
+    # Unauthenticated request rejected
+    assert client.post("/api/v1/analytics/ai-summary").status_code == 401
+
+    # Authenticate as OPERATOR to verify both OPERATOR and ADMIN can trigger AI summaries
+    op_login = client.post(
+        "/api/v1/auth/login",
+        json={"username": "operator", "password": settings.DEFAULT_OPERATOR_PASSWORD},
+    )
+    assert op_login.status_code == 200
+    op_headers = {"Authorization": f"Bearer {op_login.json()['access_token']}"}
+
+    # Missing GEMINI_API_KEY returns 503 with clear guidance
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    missing_res = client.post("/api/v1/analytics/ai-summary", headers=op_headers)
+    assert missing_res.status_code == 503
+    assert "GEMINI_API_KEY" in missing_res.json()["detail"]
+
+    # Mock a valid Gemini generateContent response
+    captured: Dict[str, Any] = {}
+
+    class FakeHttpResponse:
+        def __init__(self, status_code: int, payload: Dict[str, Any]):
+            self.status_code = status_code
+            self._payload = payload
+
+        def json(self) -> Dict[str, Any]:
+            return self._payload
+
+    def fake_post(url: str, headers: Dict[str, str], json: Dict[str, Any], timeout: float):
+        captured["url"] = url
+        captured["headers"] = headers
+        captured["body"] = json
+        captured["timeout"] = timeout
+        return FakeHttpResponse(
+            200,
+            {
+                "candidates": [
+                    {
+                        "content": {
+                            "parts": [
+                                {
+                                    "text": (
+                                        '{"headline":"Strong throughput with minor defect pressure.",'
+                                        '"overview":"Simulated operations ran smoothly overall with healthy completion rates.",'
+                                        '"positives":["High overall operation success rate.","Consistent vision confidence across classes."],'
+                                        '"concerns":["Blemished and reject produce shares need monitoring.","Open system events remain unresolved."],'
+                                        '"recommendations":["Review open device alerts.","Audit slowest actuation stage."]}'
+                                    )
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-fake-gemini-key")
+    monkeypatch.setattr(settings, "GEMINI_MODEL", "gemini-3.1-flash-lite")
+    monkeypatch.setattr("backend.app.services.ai_summary_service.httpx.post", fake_post)
+
+    ok_res = client.post("/api/v1/analytics/ai-summary", headers=op_headers)
+    assert ok_res.status_code == 200
+    body = ok_res.json()
+    assert body["provider"] == "Google Gemini"
+    assert body["model_name"] == "gemini-3.1-flash-lite"
+    assert body["provenance"] == "SIMULATED"
+    assert len(body["positives"]) == 2
+    assert len(body["concerns"]) == 2
+    assert len(body["recommendations"]) == 2
+    assert body["data_snapshot"]["sessions"] == len(dataset.sessions)
+    assert body["data_snapshot"]["detections"] == len(dataset.detections)
+    assert captured["headers"]["x-goog-api-key"] == "test-fake-gemini-key"
+    assert "gemini-3.1-flash-lite:generateContent" in captured["url"]
+
+    # Invalid API key from Gemini returns sanitized 502 without leaking key
+    monkeypatch.setattr(
+        "backend.app.services.ai_summary_service.httpx.post",
+        lambda *_args, **_kwargs: FakeHttpResponse(403, {"error": {"message": "API key not valid"}}),
+    )
+    bad_key_res = client.post("/api/v1/analytics/ai-summary", headers=op_headers)
+    assert bad_key_res.status_code == 502
+    assert "test-fake-gemini-key" not in bad_key_res.text

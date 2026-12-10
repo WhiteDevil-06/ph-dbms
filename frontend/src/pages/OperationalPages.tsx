@@ -1,10 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
   Activity,
+  AlertTriangle,
   BarChart3,
   Boxes,
   CalendarDays,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -15,10 +17,13 @@ import {
   Filter,
   GitBranch,
   Info,
+  Lightbulb,
+  LoaderCircle,
   Radio,
   RefreshCw,
   Search,
   ShieldAlert,
+  Sparkles,
   Sprout,
   X,
 } from "lucide-react";
@@ -52,6 +57,7 @@ import {
   useDecisions,
   useDetections,
   useDevices,
+  useGenerateAnalyticsAISummary,
   useOperationOutcomesAnalytics,
   useOperations,
   useProduceClassesAnalytics,
@@ -1779,6 +1785,8 @@ function AnalyticsPage() {
   const overview = useAnalyticsOverview();
   const produceClasses = useProduceClassesAnalytics();
   const outcomes = useOperationOutcomesAnalytics();
+  const aiSummary = useGenerateAnalyticsAISummary();
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   const classBars = (produceClasses.data?.items ?? []).map((item) => ({
     category: item.class_label.replace(/_/g, " "),
@@ -1816,18 +1824,38 @@ function AnalyticsPage() {
   const hasAnyData =
     classBars.length > 0 || donutData.length > 0 || trendData.length > 0 || cycleData.length > 0;
 
+  const handleOpenAISummary = () => {
+    setSummaryOpen(true);
+    aiSummary.mutate();
+  };
+
   return (
     <>
       <ModuleHeader
         actions={
-          <button
-            className="button button--secondary"
-            disabled={!hasAnyData}
-            onClick={exportCsv}
-            type="button"
-          >
-            <Download size={16} /> Export CSV (Simulated)
-          </button>
+          <>
+            <button
+              className="button button--primary"
+              disabled={!hasAnyData || aiSummary.isPending}
+              onClick={handleOpenAISummary}
+              type="button"
+            >
+              {aiSummary.isPending ? (
+                <LoaderCircle size={16} className="spin" />
+              ) : (
+                <Sparkles size={16} />
+              )}{" "}
+              {aiSummary.isPending ? "Summarizing…" : "AI Summary"}
+            </button>
+            <button
+              className="button button--secondary"
+              disabled={!hasAnyData}
+              onClick={exportCsv}
+              type="button"
+            >
+              <Download size={16} /> Export CSV (Simulated)
+            </button>
+          </>
         }
         module="analytics"
       />
@@ -1835,6 +1863,116 @@ function AnalyticsPage() {
         <Alert title="Some analytics queries failed">
           {getApiErrorMessage(overview.error ?? produceClasses.error ?? outcomes.error)}
         </Alert>
+      ) : null}
+      {summaryOpen ? (
+        <section
+          aria-label="AI Operational Summary"
+          className="surface-card ai-summary-card"
+        >
+          <header className="ai-summary-card__header">
+            <div className="ai-summary-card__title">
+              <span className="ai-summary-card__badge" aria-hidden="true">
+                <Sparkles size={16} />
+              </span>
+              <div>
+                <div className="ai-summary-card__heading-row">
+                  <h2>AI Operational Summary</h2>
+                  {aiSummary.data ? (
+                    <span className="ai-summary-card__meta-pill">
+                      {aiSummary.data.provider} · {aiSummary.data.model_name}
+                    </span>
+                  ) : null}
+                  <span className="ai-summary-card__provenance">SIMULATED DATA</span>
+                </div>
+                <p>
+                  {aiSummary.data
+                    ? `Generated ${formatDateTime(aiSummary.data.generated_at)}`
+                    : "Balanced AI review of operational strengths, bottlenecks, and quality risks."}
+                </p>
+              </div>
+            </div>
+            <div className="ai-summary-card__actions">
+              <button
+                className="button button--secondary button--xs"
+                disabled={aiSummary.isPending}
+                onClick={() => aiSummary.mutate()}
+                type="button"
+              >
+                <RefreshCw size={13} className={aiSummary.isPending ? "spin" : ""} /> Regenerate
+              </button>
+              <button
+                aria-label="Close AI summary"
+                className="icon-button"
+                onClick={() => setSummaryOpen(false)}
+                type="button"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </header>
+
+          {aiSummary.isPending ? (
+            <div className="ai-summary-card__loading" role="status" aria-live="polite">
+              <LoaderCircle size={18} className="spin" aria-hidden="true" />
+              <span>Analyzing operational metrics, produce quality, and open events with Gemini…</span>
+            </div>
+          ) : aiSummary.isError ? (
+            <div className="ai-summary-card__error">
+              <Alert title="Could not generate AI summary">
+                {getApiErrorMessage(aiSummary.error)}
+              </Alert>
+            </div>
+          ) : aiSummary.data ? (
+            <div className="ai-summary-card__body">
+              <div className="ai-summary-card__overview">
+                <strong>{aiSummary.data.headline}</strong>
+                <p>{aiSummary.data.overview}</p>
+              </div>
+              <div className="ai-summary-card__columns">
+                <div className="ai-summary-column ai-summary-column--good">
+                  <h3>
+                    <CheckCircle2 size={15} aria-hidden="true" /> What&apos;s going well
+                  </h3>
+                  <ul>
+                    {aiSummary.data.positives.map((point, index) => (
+                      <li key={`pos-${index}`}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="ai-summary-column ai-summary-column--bad">
+                  <h3>
+                    <AlertTriangle size={15} aria-hidden="true" /> Issues &amp; areas of concern
+                  </h3>
+                  <ul>
+                    {aiSummary.data.concerns.map((point, index) => (
+                      <li key={`con-${index}`}>{point}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              {aiSummary.data.recommendations.length > 0 ? (
+                <div className="ai-summary-card__recommendations">
+                  <h3>
+                    <Lightbulb size={15} aria-hidden="true" /> Recommended next actions
+                  </h3>
+                  <ul>
+                    {aiSummary.data.recommendations.map((item, index) => (
+                      <li key={`rec-${index}`}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+              <footer className="ai-summary-card__footer">
+                <span>
+                  Grounded in {(aiSummary.data.data_snapshot.sessions ?? 0).toLocaleString()} sessions ·{" "}
+                  {(aiSummary.data.data_snapshot.operations ?? 0).toLocaleString()} operations ·{" "}
+                  {(aiSummary.data.data_snapshot.detections ?? 0).toLocaleString()} detections ·{" "}
+                  {(aiSummary.data.data_snapshot.open_events ?? 0).toLocaleString()} open system events
+                </span>
+              </footer>
+            </div>
+          ) : null}
+        </section>
       ) : null}
       <div className="analytics-summary">
         <div>

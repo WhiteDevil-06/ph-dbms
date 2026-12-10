@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  generateAnalyticsAISummary,
   getAIModels,
   getAnalyticsOverview,
   getDecisions,
@@ -190,5 +191,11 @@ export function useOperationOutcomesAnalytics() {
   return useQuery({
     queryKey: operationalKeys.operationOutcomes,
     queryFn: getOperationOutcomesAnalytics,
+  });
+}
+
+export function useGenerateAnalyticsAISummary() {
+  return useMutation({
+    mutationFn: generateAnalyticsAISummary,
   });
 }

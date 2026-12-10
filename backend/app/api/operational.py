@@ -20,6 +20,7 @@ from backend.app.models.enums import (
 )
 from backend.app.schemas.operational import (
     AIModelItem,
+    AnalyticsAISummaryResponse,
     AnalyticsOverview,
     DecisionItem,
     DetectionItem,
@@ -34,7 +35,7 @@ from backend.app.schemas.operational import (
     TaskDetail,
     TaskSummary,
 )
-from backend.app.services import operational_service
+from backend.app.services import ai_summary_service, operational_service
 
 router = APIRouter(prefix="/api/v1", tags=["Operational DBMS & Analytics"])
 
@@ -286,3 +287,12 @@ def analytics_operation_outcomes(
     db: Session = Depends(get_db),
 ):
     return operational_service.get_operation_outcomes_analytics(db)
+
+
+@router.post("/analytics/ai-summary", response_model=AnalyticsAISummaryResponse)
+def analytics_ai_summary(
+    _principal: AuthenticatedPrincipal = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    mongo_db: Optional[Database] = Depends(get_optional_mongo_db),
+):
+    return ai_summary_service.generate_analytics_ai_summary(db, mongo_db=mongo_db)

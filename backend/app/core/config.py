@@ -59,6 +59,11 @@ class Settings(BaseSettings):
         "mongodb://admin:adminpassword_local@localhost:27017/post_harvest_telemetry?authSource=admin"
     )
 
+    # Cloud LLM Analytics Summary (Google Gemini API — server-side only)
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.1-flash-lite"
+    GEMINI_TIMEOUT_SECONDS: float = 30.0
+
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:

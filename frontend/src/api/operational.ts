@@ -1,6 +1,7 @@
 import apiClient from "./client";
 import type {
   AIModelItem,
+  AnalyticsAISummaryResponse,
   AnalyticsOverview,
   DecisionItem,
   DetectionItem,
@@ -166,6 +167,15 @@ export async function getProduceClassesAnalytics(): Promise<ProduceClassesRespon
 export async function getOperationOutcomesAnalytics(): Promise<OperationOutcomesResponse> {
   const { data } = await apiClient.get<OperationOutcomesResponse>(
     "/api/v1/analytics/operation-outcomes",
+  );
+  return data;
+}
+
+export async function generateAnalyticsAISummary(): Promise<AnalyticsAISummaryResponse> {
+  const { data } = await apiClient.post<AnalyticsAISummaryResponse>(
+    "/api/v1/analytics/ai-summary",
+    undefined,
+    { timeout: 45_000 },
   );
   return data;
 }

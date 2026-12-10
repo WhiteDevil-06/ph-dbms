@@ -227,3 +227,18 @@ class OperationOutcomesResponse(BaseModel):
     by_type: List[OperationTypeOutcome] = Field(default_factory=list)
     batch_trends: List[BatchSuccessTrend] = Field(default_factory=list)
     provenance: str = "SIMULATED"
+
+
+class AnalyticsAISummaryResponse(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    headline: str
+    overview: str
+    positives: List[str] = Field(default_factory=list)
+    concerns: List[str] = Field(default_factory=list)
+    recommendations: List[str] = Field(default_factory=list)
+    provider: str = "Google Gemini"
+    model_name: str
+    generated_at: datetime
+    data_snapshot: Dict[str, Any] = Field(default_factory=dict)
+    provenance: str = "SIMULATED"

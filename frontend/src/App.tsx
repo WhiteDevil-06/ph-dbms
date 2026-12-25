@@ -5,6 +5,7 @@ import { DashboardLayout } from "./layouts/DashboardLayout";
 import { LoginPage } from "./pages/LoginPage";
 import { OperationalPage } from "./pages/OperationalPages";
 import { OverviewPage } from "./pages/OverviewPage";
+import { SessionDemoPage } from "./pages/SessionDemoPage";
 import { SecurityPage } from "./pages/SecurityPage";
 
 function ProtectedRoute() {
@@ -57,6 +58,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
           <Route element={<OverviewPage />} index />
+          <Route element={<SessionDemoPage />} path="session-demo" />
           <Route element={<OperationalPage module="sessions" />} path="sessions" />
           <Route element={<OperationalPage module="tasks" />} path="tasks" />
           <Route element={<OperationalPage module="detections" />} path="detections" />

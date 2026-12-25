@@ -72,6 +72,16 @@ def get_detection_by_id(
         return None
 
 
+def has_session_references(session_id: str, mongo_db: Optional[Database]) -> bool:
+    """A failed lookup must never be treated as permission to delete."""
+    if mongo_db is None:
+        raise PyMongoError("Reference check unavailable")
+    return any(
+        mongo_db[name].find_one({"session_id": session_id}, {"_id": 1}) is not None
+        for name in ("detections", "telemetry_logs")
+    )
+
+
 def count_detections_for_session(
     session_id: str,
     *,

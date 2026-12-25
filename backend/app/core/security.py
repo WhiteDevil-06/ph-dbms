@@ -33,6 +33,7 @@ ROLE_PERMISSIONS: Dict[UserRole, List[str]] = {
         "read:simulation",
         "write:simulation:generate",
         "write:simulation:reset",
+        "write:simulation:session",
         "read:auth:users",
         "read:auth:audit",
     ],
@@ -64,6 +65,13 @@ ROLE_PERMISSION_MATRIX = [
         "admin_allowed": True,
         "operator_allowed": True,
         "notes": "Operators can synthesize seeded simulation data.",
+    },
+    {
+        "capability": "Run session CRUD simulation",
+        "endpoint": "POST /api/v1/sessions, PATCH or DELETE /api/v1/sessions/{id}",
+        "admin_allowed": True,
+        "operator_allowed": False,
+        "notes": "Only isolated demo sessions. Deletion requires confirmation.",
     },
     {
         "capability": "Clear & regenerate dataset (destructive)",

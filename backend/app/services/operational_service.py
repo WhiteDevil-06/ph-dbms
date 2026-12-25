@@ -1,5 +1,7 @@
 """Business service layer orchestrating MySQL and MongoDB operational queries."""
 
+import re
+from uuid import uuid4
 from datetime import datetime
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
@@ -7,6 +9,8 @@ from pymongo.database import Database
 from pymongo.errors import PyMongoError
 from sqlalchemy.orm import Session
 
+from simulator.generators.data_generator import SimulationGenerator
+from backend.app.models import Session as SessionModel
 from backend.app.models.enums import (
     DeviceStatus,
     EventType,
@@ -95,6 +99,56 @@ def _operation_to_item(row) -> OperationItem:
         created_at=row.created_at,
         updated_at=row.updated_at,
     )
+
+
+def create_demo_session(db: Session, seed: int, notes: str) -> SessionSummary:
+    # Only the seeded session is persisted. Each run gets its own identity.
+    data = SimulationGenerator(seed=seed, scale="small").generate().sessions[0]
+    row = SessionModel(
+        session_id=f"crud-{uuid4().hex[:30]}",
+        start_time=data["start_time"],
+        end_time=data["end_time"],
+        session_status=data["session_status"],
+        environment=data["environment"],
+        notes=notes,
+        provenance="SIMULATED",
+    )
+    return _session_to_summary(mysql_repository.save_session(db, row))
+
+
+def _lock_demo(db: Session, session_id: str) -> SessionModel:
+    row = mysql_repository.lock_session(db, session_id)
+    if row is None:
+        raise HTTPException(404, "Session not found.")
+    if (
+        row.provenance != "SIMULATED"
+        or row.session_id != session_id
+        or not re.fullmatch(r"crud-[0-9a-f]{30}", row.session_id)
+    ):
+        raise HTTPException(409, "Only CRUD demo sessions can be changed.")
+    return row
+
+
+def update_demo_session(db: Session, session_id: str, notes: str) -> SessionSummary:
+    row = _lock_demo(db, session_id)
+    row.notes = notes
+    return _session_to_summary(mysql_repository.save_session(db, row))
+
+
+def delete_demo_session(
+    db: Session, session_id: str, confirmed: bool, mongo_db: Optional[Database]
+) -> None:
+    if not confirmed:
+        raise HTTPException(400, "Set confirm_delete=true to delete this demo.")
+    row = _lock_demo(db, session_id)
+    if any(mysql_repository.get_session_related_counts(db, session_id)):
+        raise HTTPException(409, "Session has linked operational records.")
+    try:
+        if mongo_repository.has_session_references(session_id, mongo_db):
+            raise HTTPException(409, "Session has linked MongoDB records.")
+    except PyMongoError as exc:
+        raise HTTPException(503, "Cannot verify session references.") from exc
+    mysql_repository.delete_session(db, row)
 
 
 def get_sessions(

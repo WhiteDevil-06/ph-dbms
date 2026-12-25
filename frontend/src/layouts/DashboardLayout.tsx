@@ -12,6 +12,7 @@ import {
   LogOut,
   Menu,
   Radio,
+  ListChecks,
   ShieldAlert,
   ShieldCheck,
   Sprout,
@@ -26,6 +27,7 @@ import { SimulationBanner, StatusPill } from "../components/Primitives";
 const navigation = [
   { label: "Overview", path: "/", icon: Activity },
   { label: "Sessions", path: "/sessions", icon: Radio },
+  { label: "CRUD simulation", path: "/session-demo", icon: ListChecks, adminBadge: true },
   { label: "Tasks", path: "/tasks", icon: ClipboardList },
   { label: "Detections", path: "/detections", icon: Eye },
   { label: "Operations", path: "/operations", icon: GitBranch },
@@ -40,6 +42,7 @@ const pageTitles: Record<string, string> = {
   "/": "Overview",
   "/sessions": "Sessions",
   "/tasks": "Tasks",
+  "/session-demo": "CRUD simulation",
   "/detections": "Detections",
   "/operations": "Operations",
   "/decisions": "Decisions",

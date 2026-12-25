@@ -120,7 +120,10 @@ class FakeCollection:
 
 class FakeMongoDatabase:
     def __init__(self, detections: List[Dict[str, Any]]):
-        self._collections = {"detections": FakeCollection(detections)}
+        self._collections = {
+            "detections": FakeCollection(detections),
+            "telemetry_logs": FakeCollection([]),
+        }
 
     def __getitem__(self, name: str) -> FakeCollection:
         return self._collections[name]
@@ -536,3 +539,91 @@ def test_gemini_errors_are_sanitized(operational_client, gemini):
     assert client.post(SUMMARY_URL, headers=headers).status_code == 429
     gemini.side_effect = httpx.ReadTimeout("private error")
     assert client.post(SUMMARY_URL, headers=headers).status_code == 504
+
+
+def test_demo_session_lifecycle(operational_client):
+    client, dataset = operational_client
+    headers = _auth_headers(client)
+    path = "/api/v1/sessions"
+    create = {"seed": 42, "notes": " Initial "}
+    assert client.post(path, json=create).status_code == 401
+    for invalid in ({"seed": True}, {"notes": " "}, {"provenance": "MANUAL_TEST"}):
+        response = client.post(path, headers=headers, json=create | invalid)
+        assert response.status_code == 422
+    created = client.post(path, headers=headers, json=create)
+    assert created.status_code == 201
+    row = created.json()
+    assert row["provenance"] == "SIMULATED"
+    assert row["environment"] == dataset.sessions[0]["environment"]
+    assert row["notes"] == "Initial"
+    url = f"{path}/{row['session_id']}"
+    assert client.get(url, headers=headers).json()["task_count"] == 0
+    assert client.delete(url, headers=headers).status_code == 400
+    updated = client.patch(url, headers=headers, json={"notes": "Checked"})
+    assert updated.status_code == 200
+    assert client.get(url, headers=headers).json()["notes"] == "Checked"
+    assert (
+        client.delete(url + "?confirm_delete=true", headers=headers).status_code == 204
+    )
+    assert client.get(url, headers=headers).status_code == 404
+    protected = f"{path}/{dataset.sessions[0]['session_id']}"
+    assert (
+        client.delete(protected + "?confirm_delete=true", headers=headers).status_code
+        == 409
+    )
+
+
+def test_demo_delete_fails_closed(operational_client, monkeypatch):
+    client, dataset = operational_client
+    headers = _auth_headers(client)
+    path = "/api/v1/sessions"
+    mongo = app.dependency_overrides[get_optional_mongo_db]()
+    ids = []
+    for kind in ("tasks", "decisions", "detections", "telemetry_logs", "offline"):
+        created = client.post(path, headers=headers, json={"notes": kind})
+        session_id = created.json()["session_id"]
+        ids.append(session_id)
+        url = f"{path}/{session_id}"
+        if kind in ("tasks", "decisions"):
+            db_gen = app.dependency_overrides[get_db]()
+            db = next(db_gen)
+            try:
+                if kind == "tasks":
+                    db.add(
+                        Task(
+                            **dict(
+                                dataset.tasks[0],
+                                session_id=session_id,
+                                task_id="linked-task",
+                            )
+                        )
+                    )
+                else:
+                    db.add(
+                        Decision(
+                            **dict(
+                                dataset.decisions[0],
+                                session_id=session_id,
+                                task_id=None,
+                                decision_id="linked-decision",
+                            )
+                        )
+                    )
+                db.commit()
+            finally:
+                db_gen.close()
+        elif kind == "offline":
+            monkeypatch.setitem(
+                app.dependency_overrides, get_optional_mongo_db, lambda: None
+            )
+        else:
+            mongo[kind]._docs.append(
+                {"session_id": session_id, "provenance": "SIMULATED"}
+            )
+        result = client.delete(url + "?confirm_delete=true", headers=headers)
+        assert result.status_code == (503 if kind == "offline" else 409)
+        monkeypatch.setitem(
+            app.dependency_overrides, get_optional_mongo_db, lambda: mongo
+        )
+        assert client.get(url, headers=headers).status_code == 200
+    assert len(set(ids)) == len(ids)

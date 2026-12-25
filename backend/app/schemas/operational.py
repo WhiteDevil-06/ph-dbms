@@ -15,6 +15,16 @@ from backend.app.models.enums import (
 )
 
 
+class SessionNotes(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, strict=True)
+
+    notes: str = Field(min_length=1, max_length=500)
+
+
+class CreateDemoSession(SessionNotes):
+    seed: int = Field(default=42, ge=0, le=2147483647)
+
+
 class SessionSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

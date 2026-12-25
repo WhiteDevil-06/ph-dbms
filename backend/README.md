@@ -73,7 +73,22 @@ Interactive API documentation will be available at:
 
 ---
 
-## 6. Running Automated Tests
+## 6. Gemini summaries
+
+The Analytics page requests a Gemini summary only when a signed-in user selects
+**AI Summary** or **Regenerate**. The local dashboard and simulation work without
+a Gemini key. The [API contract](../docs/api/API_CONTRACT.md) describes the data
+sent and returned.
+
+**PROPOSAL — cloud exception pending project-lead approval.** Keep
+`GEMINI_CLOUD_APPROVED=false` until the lead approves this use and records it
+in the [decision log](../docs/decisions/DECISION_LOG.md). After approval, set
+`GEMINI_CLOUD_APPROVED=true` and `GEMINI_API_KEY` in the private root `.env`.
+The existing `GEMINI_MODEL` override is optional. Restart FastAPI or recreate
+the backend container to load the settings. Never put the key in Vite settings.
+Existing deployments with only a key also require the approval flag.
+
+## 7. Running Automated Tests
 ```powershell
 pytest backend/tests -v
 ```

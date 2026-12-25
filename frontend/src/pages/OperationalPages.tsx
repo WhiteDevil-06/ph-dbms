@@ -1824,6 +1824,8 @@ function AnalyticsPage() {
   const hasAnyData =
     classBars.length > 0 || donutData.length > 0 || trendData.length > 0 || cycleData.length > 0;
 
+  const canSummarize =
+    hasAnyData && overview.isSuccess && produceClasses.isSuccess && outcomes.isSuccess;
   const handleOpenAISummary = () => {
     setSummaryOpen(true);
     aiSummary.mutate();
@@ -1836,7 +1838,8 @@ function AnalyticsPage() {
           <>
             <button
               className="button button--primary"
-              disabled={!hasAnyData || aiSummary.isPending}
+              disabled={!canSummarize || aiSummary.isPending}
+              title="Send simulated aggregate metrics to Google Gemini for a summary"
               onClick={handleOpenAISummary}
               type="button"
             >
@@ -1894,7 +1897,7 @@ function AnalyticsPage() {
             <div className="ai-summary-card__actions">
               <button
                 className="button button--secondary button--xs"
-                disabled={aiSummary.isPending}
+                disabled={!canSummarize || aiSummary.isPending}
                 onClick={() => aiSummary.mutate()}
                 type="button"
               >
@@ -1964,10 +1967,10 @@ function AnalyticsPage() {
               ) : null}
               <footer className="ai-summary-card__footer">
                 <span>
-                  Grounded in {(aiSummary.data.data_snapshot.sessions ?? 0).toLocaleString()} sessions ·{" "}
-                  {(aiSummary.data.data_snapshot.operations ?? 0).toLocaleString()} operations ·{" "}
-                  {(aiSummary.data.data_snapshot.detections ?? 0).toLocaleString()} detections ·{" "}
-                  {(aiSummary.data.data_snapshot.open_events ?? 0).toLocaleString()} open system events
+                  Grounded in {aiSummary.data.data_snapshot.sessions.toLocaleString()} sessions ·{" "}
+                  {aiSummary.data.data_snapshot.operations.toLocaleString()} operations ·{" "}
+                  {aiSummary.data.data_snapshot.detections.toLocaleString()} detections ·{" "}
+                  {aiSummary.data.data_snapshot.open_events.toLocaleString()} unresolved events (open or acknowledged)
                 </span>
               </footer>
             </div>
@@ -1978,7 +1981,13 @@ function AnalyticsPage() {
         <div>
           <span>Produce classes</span>
           <strong>{produceClasses.data?.items.length ?? "—"}</strong>
-          <small>{(produceClasses.data?.total_detections ?? 0).toLocaleString()} total detections</small>
+          <small>
+            {produceClasses.isError
+              ? "Detection data unavailable"
+              : produceClasses.data
+                ? `${produceClasses.data.total_detections.toLocaleString()} total detections`
+                : "Loading detections"}
+          </small>
         </div>
         <div>
           <span>Operation success rate</span>
@@ -1988,8 +1997,9 @@ function AnalyticsPage() {
               : "—"}
           </strong>
           <small>
-            {overview.data?.completed_operations ?? 0} of {overview.data?.total_operations ?? 0}{" "}
-            operations
+            {overview.data
+              ? `${overview.data.completed_operations} of ${overview.data.total_operations} operations`
+              : "Operation totals unavailable"}
           </small>
         </div>
         <div>

@@ -69,6 +69,7 @@ class Settings(BaseSettings):
     )
 
     # Cloud LLM Analytics Summary (Google Gemini API — server-side only)
+    GEMINI_CLOUD_APPROVED: bool = False
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.1-flash-lite"
     GEMINI_TIMEOUT_SECONDS: float = 30.0

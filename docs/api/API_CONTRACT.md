@@ -167,6 +167,26 @@
   - **Response 200 OK**: Updated system event record.
 
 ### 3.9 Analytics and Summaries (`/api/v1/analytics`)
+Analytics include only records tagged `SIMULATED`. The open-event count includes
+both `OPEN` and `ACKNOWLEDGED`. A batch is a simulated session with at least one
+simulated operation. Trends are ordered by session start time and then session ID.
+Overview and produce-class requests return HTTP 503 when MongoDB is unavailable.
+A successful query against an empty collection returns zero detections.
+
+- **`POST /api/v1/analytics/ai-summary`** (ADMIN and OPERATOR, no request body)
+  - Generates a Google Gemini summary on demand. The backend sends numeric aggregates,
+    simulator categories and up to 12 recent batch metrics. The batch count covers
+    all eligible sessions. Identifiers and event descriptions stay local.
+  - HTTP 200 returns `headline`, `overview`, three lists of strings (`positives`,
+    `concerns`, `recommendations`), `provider`, `model_name`, UTC `generated_at`,
+    `provenance` (`SIMULATED`) and `data_snapshot`. The snapshot contains integer
+    counts for `sessions`, `operations`, `detections` and `open_events`, plus
+    `success_rate` as a percentage or null when no operations exist.
+  - Errors use a string `detail`. HTTP 400 indicates an empty dataset, 401 missing
+    or invalid authentication, 429 provider throttling, 502 provider errors or
+    invalid output, 503 unavailable detection data or disabled/missing configuration,
+    and 504 a provider timeout. An unavailable detection store prevents generation.
+
 - **`GET /api/v1/analytics/overview`**
   - **Response 200 OK**: Aggregated counts for dashboard KPI cards.
 - **`GET /api/v1/analytics/produce-classes`**

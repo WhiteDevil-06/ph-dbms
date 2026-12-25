@@ -95,30 +95,25 @@ def get_detection_stats(
 ) -> Tuple[int, Optional[float]]:
     db = _resolve_mongo_db(mongo_db)
     if db is None:
-        return 0, None
-    try:
-        pipeline = [
-            {
-                "$group": {
-                    "_id": None,
-                    "count": {"$sum": 1},
-                    "avg_conf": {"$avg": "$confidence_score"},
-                }
+        raise PyMongoError("Detection store unavailable")
+    pipeline = [
+        {"$match": {"provenance": "SIMULATED"}},
+        {
+            "$group": {
+                "_id": None,
+                "count": {"$sum": 1},
+                "avg_conf": {"$avg": "$confidence_score"},
             }
-        ]
-        result = list(db["detections"].aggregate(pipeline))
-        if not result:
-            return 0, None
-        row = result[0]
-        avg_conf = (
-            round(float(row["avg_conf"]), 4)
-            if row.get("avg_conf") is not None
-            else None
-        )
-        return int(row.get("count", 0)), avg_conf
-    except PyMongoError as exc:
-        logger.warning("MongoDB get_detection_stats failed: %s", type(exc).__name__)
+        },
+    ]
+    result = list(db["detections"].aggregate(pipeline))
+    if not result:
         return 0, None
+    row = result[0]
+    avg_conf = (
+        round(float(row["avg_conf"]), 4) if row.get("avg_conf") is not None else None
+    )
+    return int(row.get("count", 0)), avg_conf
 
 
 def get_produce_class_distribution(
@@ -127,36 +122,31 @@ def get_produce_class_distribution(
 ) -> Tuple[List[Dict[str, Any]], int]:
     db = _resolve_mongo_db(mongo_db)
     if db is None:
-        return [], 0
-    try:
-        pipeline = [
-            {
-                "$group": {
-                    "_id": "$class_label",
-                    "count": {"$sum": 1},
-                    "avg_confidence": {"$avg": "$confidence_score"},
-                }
-            },
-            {"$sort": {"count": -1, "_id": 1}},
-        ]
-        rows = list(db["detections"].aggregate(pipeline))
-        items = [
-            {
-                "class_label": str(row["_id"]),
-                "count": int(row["count"]),
-                "avg_confidence": (
-                    round(float(row["avg_confidence"]), 4)
-                    if row.get("avg_confidence") is not None
-                    else None
-                ),
+        raise PyMongoError("Detection store unavailable")
+    pipeline = [
+        {"$match": {"provenance": "SIMULATED"}},
+        {
+            "$group": {
+                "_id": "$class_label",
+                "count": {"$sum": 1},
+                "avg_confidence": {"$avg": "$confidence_score"},
             }
-            for row in rows
-            if row.get("_id")
-        ]
-        total = sum(item["count"] for item in items)
-        return items, total
-    except PyMongoError as exc:
-        logger.warning(
-            "MongoDB get_produce_class_distribution failed: %s", type(exc).__name__
-        )
-        return [], 0
+        },
+        {"$sort": {"count": -1, "_id": 1}},
+    ]
+    rows = list(db["detections"].aggregate(pipeline))
+    items = [
+        {
+            "class_label": str(row["_id"]),
+            "count": int(row["count"]),
+            "avg_confidence": (
+                round(float(row["avg_confidence"]), 4)
+                if row.get("avg_confidence") is not None
+                else None
+            ),
+        }
+        for row in rows
+        if row.get("_id")
+    ]
+    total = sum(item["count"] for item in items)
+    return items, total

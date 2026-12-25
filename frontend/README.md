@@ -63,6 +63,7 @@ Implemented by the backend and integrated by this frontend:
 | `GET` | `/api/v1/decisions` | Autonomous decision audit table and rationale/input-reference modal |
 | `GET` / `PATCH` | `/api/v1/system-events`, `/{id}` | System event diagnostics with Acknowledge/Resolve status updates |
 | `GET` | `/api/v1/analytics/*` | Overview KPIs, produce class distribution, outcome mix, and cycle time charts |
+| `POST` | `/api/v1/analytics/ai-summary` | On-demand Gemini review of simulated aggregates. Requires [backend configuration](../backend/README.md#6-gemini-summaries). |
 | `GET` | `/api/v1/devices`, `/api/v1/models` | Registered hardware devices and AI model catalog |
 
 ## Pages

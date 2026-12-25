@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import List, Optional, Tuple
 from fastapi import HTTPException, status
 from pymongo.database import Database
+from pymongo.errors import PyMongoError
 from sqlalchemy.orm import Session
 
 from backend.app.models.enums import (
@@ -344,9 +345,15 @@ def get_analytics_overview(
     mongo_db: Optional[Database] = None,
 ) -> AnalyticsOverview:
     sql_metrics = mysql_repository.get_overview_sql_metrics(db)
-    total_detections, avg_confidence = mongo_repository.get_detection_stats(
-        mongo_db=mongo_db
-    )
+    try:
+        total_detections, avg_confidence = mongo_repository.get_detection_stats(
+            mongo_db=mongo_db
+        )
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Detection analytics are unavailable. Check MongoDB and retry.",
+        ) from exc
 
     activity: List[RecentActivityItem] = []
     for task in sql_metrics["recent_tasks"]:
@@ -399,7 +406,15 @@ def get_produce_classes_analytics(
     *,
     mongo_db: Optional[Database] = None,
 ) -> ProduceClassesResponse:
-    items, total = mongo_repository.get_produce_class_distribution(mongo_db=mongo_db)
+    try:
+        items, total = mongo_repository.get_produce_class_distribution(
+            mongo_db=mongo_db
+        )
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Detection analytics are unavailable. Check MongoDB and retry.",
+        ) from exc
     return ProduceClassesResponse(
         items=[ProduceClassMetric(**item) for item in items],
         total_detections=total,

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from typing import List, Optional, Tuple
-from sqlalchemy import func, or_
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
 
 from backend.app.models import (
@@ -254,42 +254,47 @@ def list_ai_models(db: Session, *, search: Optional[str] = None) -> List[AIModel
     return query.order_by(AIModel.model_id.asc()).all()
 
 
+def _simulated_tasks(db: Session):
+    return (
+        db.query(Task)
+        .join(SessionModel, Task.session_id == SessionModel.session_id)
+        .filter(Task.provenance == "SIMULATED", SessionModel.provenance == "SIMULATED")
+    )
+
+
+def _simulated_operations(db: Session):
+    return (
+        _simulated_tasks(db)
+        .join(Operation, Operation.task_id == Task.task_id)
+        .filter(Operation.provenance == "SIMULATED")
+    )
+
+
 def get_overview_sql_metrics(db: Session) -> dict:
-    total_sessions = db.query(func.count(SessionModel.session_id)).scalar() or 0
-    active_sessions = (
-        db.query(func.count(SessionModel.session_id))
-        .filter(
-            SessionModel.session_status.in_(
-                [SessionStatus.INITIALIZING, SessionStatus.ACTIVE, SessionStatus.PAUSED]
-            )
+    sessions = db.query(SessionModel).filter_by(provenance="SIMULATED")
+    tasks = _simulated_tasks(db)
+    events = db.query(SystemEvent).filter_by(provenance="SIMULATED")
+    total_sessions = sessions.count()
+    active_sessions = sessions.filter(
+        SessionModel.session_status.in_(
+            [SessionStatus.INITIALIZING, SessionStatus.ACTIVE, SessionStatus.PAUSED]
         )
-        .scalar()
-        or 0
-    )
+    ).count()
 
-    total_tasks = db.query(func.count(Task.task_id)).scalar() or 0
-    active_tasks = (
-        db.query(func.count(Task.task_id))
-        .filter(Task.task_status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS]))
-        .scalar()
-        or 0
-    )
-    completed_tasks = (
-        db.query(func.count(Task.task_id))
-        .filter(Task.task_status == TaskStatus.COMPLETED)
-        .scalar()
-        or 0
-    )
-    failed_tasks = (
-        db.query(func.count(Task.task_id))
-        .filter(Task.task_status == TaskStatus.FAILED)
-        .scalar()
-        or 0
-    )
+    total_tasks = tasks.count()
+    active_tasks = tasks.filter(
+        Task.task_status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])
+    ).count()
+    completed_tasks = tasks.filter(Task.task_status == TaskStatus.COMPLETED).count()
+    failed_tasks = tasks.filter(Task.task_status == TaskStatus.FAILED).count()
 
-    operations = db.query(
-        Operation.operation_status, Operation.start_time, Operation.end_time
-    ).all()
+    operations = (
+        _simulated_operations(db)
+        .with_entities(
+            Operation.operation_status, Operation.start_time, Operation.end_time
+        )
+        .all()
+    )
     total_operations = len(operations)
     completed_operations = sum(
         1 for row in operations if row.operation_status == OperationStatus.SUCCESS
@@ -306,22 +311,15 @@ def get_overview_sql_metrics(db: Session) -> dict:
         else None
     )
 
-    total_system_events = db.query(func.count(SystemEvent.event_id)).scalar() or 0
-    open_system_events = (
-        db.query(func.count(SystemEvent.event_id))
-        .filter(
-            SystemEvent.resolution_status.in_(
-                [ResolutionStatus.OPEN, ResolutionStatus.ACKNOWLEDGED]
-            )
+    total_system_events = events.count()
+    open_system_events = events.filter(
+        SystemEvent.resolution_status.in_(
+            [ResolutionStatus.OPEN, ResolutionStatus.ACKNOWLEDGED]
         )
-        .scalar()
-        or 0
-    )
+    ).count()
 
-    recent_tasks = db.query(Task).order_by(Task.creation_time.desc()).limit(5).all()
-    recent_events = (
-        db.query(SystemEvent).order_by(SystemEvent.event_time.desc()).limit(5).all()
-    )
+    recent_tasks = tasks.order_by(Task.creation_time.desc()).limit(5).all()
+    recent_events = events.order_by(SystemEvent.event_time.desc()).limit(5).all()
 
     return {
         "total_sessions": total_sessions,
@@ -342,7 +340,13 @@ def get_overview_sql_metrics(db: Session) -> dict:
 
 
 def get_operation_outcome_breakdowns(db: Session) -> dict:
-    ops = db.query(Operation).all()
+    operations = _simulated_operations(db)
+    ops = operations.with_entities(
+        Operation.operation_type,
+        Operation.operation_status,
+        Operation.start_time,
+        Operation.end_time,
+    ).all()
     status_counts = {
         OperationStatus.SUCCESS: 0,
         OperationStatus.FAILURE: 0,
@@ -387,31 +391,28 @@ def get_operation_outcome_breakdowns(db: Session) -> dict:
         by_type.append(bucket)
 
     # Batch success trend ordered chronologically by session
-    sessions = (
-        db.query(SessionModel).order_by(SessionModel.start_time.asc()).limit(20).all()
+    batches = (
+        operations.with_entities(
+            SessionModel.session_id,
+            func.count(Operation.operation_id).label("total"),
+            func.sum(
+                case(
+                    (Operation.operation_status == OperationStatus.SUCCESS, 1), else_=0
+                )
+            ).label("successes"),
+        )
+        .group_by(SessionModel.session_id, SessionModel.start_time)
+        .order_by(SessionModel.start_time, SessionModel.session_id)
     )
-    batch_trends = []
-    for idx, sess in enumerate(sessions, start=1):
-        sess_ops = (
-            db.query(Operation.operation_status)
-            .join(Task, Operation.task_id == Task.task_id)
-            .filter(Task.session_id == sess.session_id)
-            .all()
-        )
-        total_ops = len(sess_ops)
-        if total_ops == 0:
-            continue
-        succ_ops = sum(
-            1 for r in sess_ops if r.operation_status == OperationStatus.SUCCESS
-        )
-        batch_trends.append(
-            {
-                "session_id": sess.session_id,
-                "batch": f"S{idx} ({sess.session_id[:8]})",
-                "total_operations": total_ops,
-                "success_rate": round((succ_ops / total_ops) * 100.0, 1),
-            }
-        )
+    batch_trends = [
+        {
+            "session_id": row.session_id,
+            "batch": f"S{idx} ({row.session_id[:8]})",
+            "total_operations": row.total,
+            "success_rate": round(row.successes * 100 / row.total, 1),
+        }
+        for idx, row in enumerate(batches, start=1)
+    ]
 
     by_status = [
         {"name": "Success", "count": status_counts[OperationStatus.SUCCESS]},

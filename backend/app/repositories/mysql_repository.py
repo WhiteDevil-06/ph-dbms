@@ -47,10 +47,7 @@ def list_sessions(
 
     total = query.count()
     items = (
-        query.order_by(SessionModel.start_time.desc())
-        .offset(offset)
-        .limit(limit)
-        .all()
+        query.order_by(SessionModel.start_time.desc()).offset(offset).limit(limit).all()
     )
     return items, total
 
@@ -67,7 +64,9 @@ def get_session_related_counts(db: Session, session_id: str) -> Tuple[int, int, 
         .filter(Task.session_id == session_id)
         .count()
     )
-    decision_count = db.query(Decision).filter(Decision.session_id == session_id).count()
+    decision_count = (
+        db.query(Decision).filter(Decision.session_id == session_id).count()
+    )
     return task_count, op_count, decision_count
 
 
@@ -129,10 +128,14 @@ def list_operations(
     if operation_status is not None:
         query = query.filter(Operation.operation_status == operation_status)
     if operation_type:
-        query = query.filter(Operation.operation_type.ilike(f"%{operation_type.strip()}%"))
+        query = query.filter(
+            Operation.operation_type.ilike(f"%{operation_type.strip()}%")
+        )
 
     total = query.count()
-    items = query.order_by(Operation.start_time.desc()).offset(offset).limit(limit).all()
+    items = (
+        query.order_by(Operation.start_time.desc()).offset(offset).limit(limit).all()
+    )
     return items, total
 
 
@@ -165,7 +168,9 @@ def list_decisions(
         )
 
     total = query.count()
-    items = query.order_by(Decision.decision_time.desc()).offset(offset).limit(limit).all()
+    items = (
+        query.order_by(Decision.decision_time.desc()).offset(offset).limit(limit).all()
+    )
     return items, total
 
 
@@ -187,7 +192,9 @@ def list_system_events(
         query = query.filter(SystemEvent.device_id.ilike(f"%{device_id.strip()}%"))
 
     total = query.count()
-    items = query.order_by(SystemEvent.event_time.desc()).offset(offset).limit(limit).all()
+    items = (
+        query.order_by(SystemEvent.event_time.desc()).offset(offset).limit(limit).all()
+    )
     return items, total
 
 
@@ -251,7 +258,11 @@ def get_overview_sql_metrics(db: Session) -> dict:
     total_sessions = db.query(func.count(SessionModel.session_id)).scalar() or 0
     active_sessions = (
         db.query(func.count(SessionModel.session_id))
-        .filter(SessionModel.session_status.in_([SessionStatus.INITIALIZING, SessionStatus.ACTIVE, SessionStatus.PAUSED]))
+        .filter(
+            SessionModel.session_status.in_(
+                [SessionStatus.INITIALIZING, SessionStatus.ACTIVE, SessionStatus.PAUSED]
+            )
+        )
         .scalar()
         or 0
     )
@@ -276,9 +287,13 @@ def get_overview_sql_metrics(db: Session) -> dict:
         or 0
     )
 
-    operations = db.query(Operation.operation_status, Operation.start_time, Operation.end_time).all()
+    operations = db.query(
+        Operation.operation_status, Operation.start_time, Operation.end_time
+    ).all()
     total_operations = len(operations)
-    completed_operations = sum(1 for row in operations if row.operation_status == OperationStatus.SUCCESS)
+    completed_operations = sum(
+        1 for row in operations if row.operation_status == OperationStatus.SUCCESS
+    )
     durations = [
         (row.end_time - row.start_time).total_seconds()
         for row in operations
@@ -286,19 +301,27 @@ def get_overview_sql_metrics(db: Session) -> dict:
     ]
     avg_op_duration = round(sum(durations) / len(durations), 2) if durations else None
     overall_success_rate = (
-        round((completed_operations / total_operations) * 100.0, 1) if total_operations > 0 else None
+        round((completed_operations / total_operations) * 100.0, 1)
+        if total_operations > 0
+        else None
     )
 
     total_system_events = db.query(func.count(SystemEvent.event_id)).scalar() or 0
     open_system_events = (
         db.query(func.count(SystemEvent.event_id))
-        .filter(SystemEvent.resolution_status.in_([ResolutionStatus.OPEN, ResolutionStatus.ACKNOWLEDGED]))
+        .filter(
+            SystemEvent.resolution_status.in_(
+                [ResolutionStatus.OPEN, ResolutionStatus.ACKNOWLEDGED]
+            )
+        )
         .scalar()
         or 0
     )
 
     recent_tasks = db.query(Task).order_by(Task.creation_time.desc()).limit(5).all()
-    recent_events = db.query(SystemEvent).order_by(SystemEvent.event_time.desc()).limit(5).all()
+    recent_events = (
+        db.query(SystemEvent).order_by(SystemEvent.event_time.desc()).limit(5).all()
+    )
 
     return {
         "total_sessions": total_sessions,
@@ -329,7 +352,9 @@ def get_operation_outcome_breakdowns(db: Session) -> dict:
     by_type_map: dict = {}
 
     for op in ops:
-        status_counts[op.operation_status] = status_counts.get(op.operation_status, 0) + 1
+        status_counts[op.operation_status] = (
+            status_counts.get(op.operation_status, 0) + 1
+        )
         bucket = by_type_map.setdefault(
             op.operation_type,
             {
@@ -356,11 +381,15 @@ def get_operation_outcome_breakdowns(db: Session) -> dict:
     by_type = []
     for bucket in sorted(by_type_map.values(), key=lambda x: x["operation_type"]):
         durs = bucket.pop("durations")
-        bucket["avg_duration_seconds"] = round(sum(durs) / len(durs), 2) if durs else None
+        bucket["avg_duration_seconds"] = (
+            round(sum(durs) / len(durs), 2) if durs else None
+        )
         by_type.append(bucket)
 
     # Batch success trend ordered chronologically by session
-    sessions = db.query(SessionModel).order_by(SessionModel.start_time.asc()).limit(20).all()
+    sessions = (
+        db.query(SessionModel).order_by(SessionModel.start_time.asc()).limit(20).all()
+    )
     batch_trends = []
     for idx, sess in enumerate(sessions, start=1):
         sess_ops = (
@@ -372,7 +401,9 @@ def get_operation_outcome_breakdowns(db: Session) -> dict:
         total_ops = len(sess_ops)
         if total_ops == 0:
             continue
-        succ_ops = sum(1 for r in sess_ops if r.operation_status == OperationStatus.SUCCESS)
+        succ_ops = sum(
+            1 for r in sess_ops if r.operation_status == OperationStatus.SUCCESS
+        )
         batch_trends.append(
             {
                 "session_id": sess.session_id,
@@ -388,7 +419,9 @@ def get_operation_outcome_breakdowns(db: Session) -> dict:
         {"name": "Timeout", "count": status_counts[OperationStatus.TIMEOUT]},
     ]
     if status_counts[OperationStatus.IN_PROGRESS] > 0:
-        by_status.append({"name": "In Progress", "count": status_counts[OperationStatus.IN_PROGRESS]})
+        by_status.append(
+            {"name": "In Progress", "count": status_counts[OperationStatus.IN_PROGRESS]}
+        )
 
     return {
         "by_status": by_status,

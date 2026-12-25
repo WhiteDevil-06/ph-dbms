@@ -83,7 +83,9 @@ def count_detections_for_session(
     try:
         return int(db["detections"].count_documents({"session_id": session_id}))
     except PyMongoError as exc:
-        logger.warning("MongoDB count_detections_for_session failed: %s", type(exc).__name__)
+        logger.warning(
+            "MongoDB count_detections_for_session failed: %s", type(exc).__name__
+        )
         return 0
 
 
@@ -108,7 +110,11 @@ def get_detection_stats(
         if not result:
             return 0, None
         row = result[0]
-        avg_conf = round(float(row["avg_conf"]), 4) if row.get("avg_conf") is not None else None
+        avg_conf = (
+            round(float(row["avg_conf"]), 4)
+            if row.get("avg_conf") is not None
+            else None
+        )
         return int(row.get("count", 0)), avg_conf
     except PyMongoError as exc:
         logger.warning("MongoDB get_detection_stats failed: %s", type(exc).__name__)
@@ -150,5 +156,7 @@ def get_produce_class_distribution(
         total = sum(item["count"] for item in items)
         return items, total
     except PyMongoError as exc:
-        logger.warning("MongoDB get_produce_class_distribution failed: %s", type(exc).__name__)
+        logger.warning(
+            "MongoDB get_produce_class_distribution failed: %s", type(exc).__name__
+        )
         return [], 0

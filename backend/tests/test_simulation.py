@@ -32,7 +32,10 @@ def test_simulation_seed_variation():
 
 
 def test_all_records_carry_simulated_provenance():
-    """Verify that every relational record and MongoDB document carries provenance='SIMULATED'."""
+    """
+    Verify that every relational record and MongoDB document carries
+    provenance='SIMULATED'.
+    """
     generator = SimulationGenerator(seed=42, scale="small")
     ds = generator.generate()
 
@@ -57,7 +60,10 @@ def test_all_records_carry_simulated_provenance():
 
 
 def test_temporal_consistency():
-    """Verify session.start <= task.creation <= task.start <= op.start <= op.end <= task.end <= session.end."""
+    """
+    Verify session.start <= task.creation <= task.start <= op.start <= op.end <=
+    task.end <= session.end.
+    """
     generator = SimulationGenerator(seed=42, scale="medium")
     ds = generator.generate()
 
@@ -79,7 +85,10 @@ def test_temporal_consistency():
 
 
 def test_detection_coordinate_bounds():
-    """Verify that all MongoDB detection bounding boxes and confidence scores are normalized in [0.0, 1.0]."""
+    """
+    Verify that all MongoDB detection bounding boxes and confidence scores are
+    normalized in [0.0, 1.0].
+    """
     generator = SimulationGenerator(seed=42, scale="small")
     ds = generator.generate()
 
@@ -95,13 +104,18 @@ def test_detection_coordinate_bounds():
 
 
 def test_safe_purge_requires_confirmation():
-    """Verify that reset_simulated_data rejects purge requests without explicit confirmation."""
+    """
+    Verify that reset_simulated_data rejects purge requests without explicit
+    confirmation.
+    """
     with pytest.raises(ValueError, match="Purge aborted"):
         reset_simulated_data(confirm=False)
 
 
 def test_all_relational_ids_fit_varchar_36():
-    """Verify all primary and foreign key IDs fit within MySQL VARCHAR(36) constraints."""
+    """
+    Verify all primary and foreign key IDs fit within MySQL VARCHAR(36) constraints.
+    """
     generator = SimulationGenerator(seed=42, scale="small")
     ds = generator.generate()
     for s in ds.sessions:
@@ -123,4 +137,3 @@ def test_all_relational_ids_fit_varchar_36():
         assert len(e["device_id"]) <= 36
         if e.get("operation_id"):
             assert len(e["operation_id"]) <= 36
-

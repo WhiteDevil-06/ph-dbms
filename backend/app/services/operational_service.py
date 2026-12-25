@@ -38,7 +38,9 @@ from backend.app.schemas.operational import (
 )
 
 
-def _compute_duration(start: Optional[datetime], end: Optional[datetime]) -> Optional[float]:
+def _compute_duration(
+    start: Optional[datetime], end: Optional[datetime]
+) -> Optional[float]:
     if start is not None and end is not None and end >= start:
         return round((end - start).total_seconds(), 2)
     return None
@@ -128,10 +130,18 @@ def get_session_detail(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Session '{session_id}' not found.",
         )
-    task_count, op_count, decision_count = mysql_repository.get_session_related_counts(db, session_id)
-    detection_count = mongo_repository.count_detections_for_session(session_id, mongo_db=mongo_db)
-    tasks, _ = mysql_repository.list_tasks(db, session_id=session_id, limit=100, offset=0)
-    decisions, _ = mysql_repository.list_decisions(db, session_id=session_id, limit=100, offset=0)
+    task_count, op_count, decision_count = mysql_repository.get_session_related_counts(
+        db, session_id
+    )
+    detection_count = mongo_repository.count_detections_for_session(
+        session_id, mongo_db=mongo_db
+    )
+    tasks, _ = mysql_repository.list_tasks(
+        db, session_id=session_id, limit=100, offset=0
+    )
+    decisions, _ = mysql_repository.list_decisions(
+        db, session_id=session_id, limit=100, offset=0
+    )
 
     base = _session_to_summary(session_obj)
     return SessionDetail(
@@ -334,7 +344,9 @@ def get_analytics_overview(
     mongo_db: Optional[Database] = None,
 ) -> AnalyticsOverview:
     sql_metrics = mysql_repository.get_overview_sql_metrics(db)
-    total_detections, avg_confidence = mongo_repository.get_detection_stats(mongo_db=mongo_db)
+    total_detections, avg_confidence = mongo_repository.get_detection_stats(
+        mongo_db=mongo_db
+    )
 
     activity: List[RecentActivityItem] = []
     for task in sql_metrics["recent_tasks"]:

@@ -1,12 +1,23 @@
 """SQLAlchemy ORM model for Operation."""
 
 from datetime import datetime
-from typing import List, Optional
-from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, ForeignKey, CheckConstraint, func
+from typing import TYPE_CHECKING, List, Optional
+from sqlalchemy import (
+    String,
+    DateTime,
+    Text,
+    Enum as SQLEnum,
+    ForeignKey,
+    CheckConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.database.base import Base
 from backend.app.models.enums import OperationStatus, DataProvenance
+
+if TYPE_CHECKING:
+    from backend.app.models import Device, SystemEvent, Task
 
 
 class Operation(Base):
@@ -61,5 +72,7 @@ class Operation(Base):
     )
 
     __table_args__ = (
-        CheckConstraint("end_time IS NULL OR end_time >= start_time", name="chk_op_times"),
+        CheckConstraint(
+            "end_time IS NULL OR end_time >= start_time", name="chk_op_times"
+        ),
     )

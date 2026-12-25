@@ -1,4 +1,7 @@
-"""SQLAlchemy ORM models for JWT authentication, RBAC, token revocation, and security audit logs."""
+"""
+SQLAlchemy ORM models for JWT authentication, RBAC, token revocation, and security audit
+logs.
+"""
 
 from datetime import datetime, timezone
 from typing import Optional
@@ -20,13 +23,19 @@ class AppUser(Base):
     __tablename__ = "app_user"
 
     user_id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    username: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
+    username: Mapped[str] = mapped_column(
+        String(50), unique=True, nullable=False, index=True
+    )
     full_name: Mapped[str] = mapped_column(String(100), nullable=False)
     role: Mapped[UserRole] = mapped_column(SAEnum(UserRole), nullable=False, index=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    provenance: Mapped[str] = mapped_column(String(20), nullable=False, default="SIMULATED")
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow_naive)
+    provenance: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="SIMULATED"
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_utcnow_naive
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
         nullable=False,
@@ -47,12 +56,17 @@ class RevokedToken(Base):
         nullable=False,
         index=True,
     )
-    revoked_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow_naive)
+    revoked_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_utcnow_naive
+    )
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, index=True)
 
 
 class AuthAuditLog(Base):
-    """Security audit trail recording authentication, logout, rate-limit, and RBAC denial events."""
+    """
+    Security audit trail recording authentication, logout, rate-limit, and RBAC denial
+    events.
+    """
 
     __tablename__ = "auth_audit_log"
 
@@ -64,9 +78,13 @@ class AuthAuditLog(Base):
         nullable=True,
         index=True,
     )
-    action: Mapped[AuthAuditAction] = mapped_column(SAEnum(AuthAuditAction), nullable=False, index=True)
+    action: Mapped[AuthAuditAction] = mapped_column(
+        SAEnum(AuthAuditAction), nullable=False, index=True
+    )
     role: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     endpoint: Mapped[Optional[str]] = mapped_column(String(150), nullable=True)
     ip_address: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     detail: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow_naive, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, default=_utcnow_naive, index=True
+    )

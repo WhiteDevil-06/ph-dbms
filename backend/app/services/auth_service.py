@@ -1,6 +1,9 @@
-"""Business service layer for JWT authentication, session revocation, and demo user seeding."""
+"""
+Business service layer for JWT authentication, session revocation, and demo user
+seeding.
+"""
 
-from datetime import datetime, timezone
+from datetime import timezone
 import logging
 import time
 from typing import List
@@ -50,7 +53,9 @@ def ensure_auth_tables_and_seed_users(
     retries: int = 5,
     retry_delay_seconds: float = 2.0,
 ) -> bool:
-    """Idempotently ensure auth tables exist and seed the ADMIN and OPERATOR demo accounts."""
+    """
+    Idempotently ensure auth tables exist and seed the ADMIN and OPERATOR demo accounts.
+    """
     if db_session is None:
         connected = False
         for attempt in range(max(1, retries)):
@@ -60,7 +65,9 @@ def ensure_auth_tables_and_seed_users(
             if attempt < retries - 1:
                 time.sleep(retry_delay_seconds)
         if not connected:
-            logger.warning("MySQL unavailable during auth bootstrap; skipping table/user seed.")
+            logger.warning(
+                "MySQL unavailable during auth bootstrap; skipping table/user seed."
+            )
             return False
         Base.metadata.create_all(
             bind=engine,
@@ -90,7 +97,9 @@ def ensure_auth_tables_and_seed_users(
             },
         ]
         for spec in seed_specs:
-            existing = auth_repository.get_user_by_username(db_session, spec["username"])
+            existing = auth_repository.get_user_by_username(
+                db_session, spec["username"]
+            )
             if existing is None:
                 auth_repository.create_user(
                     db_session,
@@ -118,7 +127,10 @@ def authenticate_user(
     password: str,
     client_ip: str,
 ) -> TokenResponse:
-    """Authenticate credentials, enforce brute-force rate limit, issue JWT, and log audit event."""
+    """
+    Authenticate credentials, enforce brute-force rate limit, issue JWT, and log audit
+    event.
+    """
     normalized_username = username.strip()
     rate_key = f"{client_ip}:{normalized_username.lower()}"
 
@@ -133,14 +145,19 @@ def authenticate_user(
         )
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many failed login attempts. Please wait a few minutes and try again.",
+            detail="Too many failed login attempts. "
+            "Please wait a few minutes and try again.",
         )
 
     if db.query(AppUser).count() == 0:
         ensure_auth_tables_and_seed_users(db_session=db)
 
     user = auth_repository.get_user_by_username(db, normalized_username)
-    if user is None or not user.is_active or not verify_password(password, user.password_hash):
+    if (
+        user is None
+        or not user.is_active
+        or not verify_password(password, user.password_hash)
+    ):
         login_rate_limiter.record_failure(rate_key)
         auth_repository.record_audit_event(
             db,
@@ -173,7 +190,8 @@ def authenticate_user(
         role=user.role.value,
         endpoint="POST /api/v1/auth/login",
         ip_address=client_ip,
-        detail=f"Issued JWT session (jti={jti[:8]}..., ttl={settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES}m).",
+        detail=f"Issued JWT session (jti={jti[:8]}..., "
+        f"ttl={settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES}m).",
     )
 
     return TokenResponse(
@@ -233,9 +251,11 @@ def list_recent_audit_logs(db: Session, limit: int = 50) -> List[AuthAuditLogIte
             endpoint=row.endpoint,
             ip_address=row.ip_address,
             detail=row.detail,
-            created_at=row.created_at.replace(tzinfo=timezone.utc)
-            if row.created_at.tzinfo is None
-            else row.created_at,
+            created_at=(
+                row.created_at.replace(tzinfo=timezone.utc)
+                if row.created_at.tzinfo is None
+                else row.created_at
+            ),
         )
         for row in rows
     ]

@@ -75,7 +75,9 @@ def _build_metrics_payload(
     mongo_db: Optional[Database] = None,
 ) -> Dict[str, Any]:
     overview = operational_service.get_analytics_overview(db, mongo_db=mongo_db)
-    produce_classes = operational_service.get_produce_classes_analytics(mongo_db=mongo_db)
+    produce_classes = operational_service.get_produce_classes_analytics(
+        mongo_db=mongo_db
+    )
     outcomes = operational_service.get_operation_outcomes_analytics(db)
     open_events, open_events_total = operational_service.get_system_events(
         db,
@@ -87,7 +89,11 @@ def _build_metrics_payload(
     total_detections = produce_classes.total_detections
     produce_breakdown = []
     for item in produce_classes.items:
-        share_pct = round((item.count / total_detections) * 100.0, 1) if total_detections > 0 else 0.0
+        share_pct = (
+            round((item.count / total_detections) * 100.0, 1)
+            if total_detections > 0
+            else 0.0
+        )
         produce_breakdown.append(
             {
                 "class_label": item.class_label,
@@ -118,7 +124,9 @@ def _build_metrics_payload(
         "produce_quality_distribution": produce_breakdown,
         "operation_status_mix": [item.model_dump() for item in outcomes.by_status],
         "operation_type_performance": [item.model_dump() for item in outcomes.by_type],
-        "batch_success_trends_recent": [item.model_dump() for item in outcomes.batch_trends[-12:]],
+        "batch_success_trends_recent": [
+            item.model_dump() for item in outcomes.batch_trends[-12:]
+        ],
         "total_batch_count": len(outcomes.batch_trends),
         "sample_open_system_events": {
             "total_open": open_events_total,
@@ -161,11 +169,17 @@ def generate_analytics_ai_summary(
     *,
     mongo_db: Optional[Database] = None,
 ) -> AnalyticsAISummaryResponse:
-    """Generate a structured operational analytics summary using the Google Gemini API."""
+    """
+    Generate a structured operational analytics summary using the Google Gemini API.
+    """
     metrics_payload = _build_metrics_payload(db, mongo_db=mongo_db)
     ov = metrics_payload["overview"]
 
-    if ov["total_sessions"] == 0 and ov["total_operations"] == 0 and ov["total_detections"] == 0:
+    if (
+        ov["total_sessions"] == 0
+        and ov["total_operations"] == 0
+        and ov["total_detections"] == 0
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No simulated operational data available to summarize yet. Generate a simulation dataset first.",
@@ -211,7 +225,9 @@ def generate_analytics_ai_summary(
             timeout=settings.GEMINI_TIMEOUT_SECONDS,
         )
     except httpx.TimeoutException:
-        logger.warning("Gemini API request timed out after %.1fs", settings.GEMINI_TIMEOUT_SECONDS)
+        logger.warning(
+            "Gemini API request timed out after %.1fs", settings.GEMINI_TIMEOUT_SECONDS
+        )
         raise HTTPException(
             status_code=status.HTTP_504_GATEWAY_TIMEOUT,
             detail="AI summary request timed out while contacting Gemini. Please try again.",
@@ -247,7 +263,9 @@ def generate_analytics_ai_summary(
         raw_text = "".join(str(part.get("text", "")) for part in parts)
         parsed = _extract_json_payload(raw_text)
     except (ValueError, KeyError, IndexError, TypeError) as exc:
-        logger.warning("Failed to parse Gemini summary response: %s", type(exc).__name__)
+        logger.warning(
+            "Failed to parse Gemini summary response: %s", type(exc).__name__
+        )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Received an unexpected response format from Gemini. Please try again.",

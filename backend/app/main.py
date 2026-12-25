@@ -1,6 +1,7 @@
 """FastAPI Application Entrypoint — Post-Harvest DBMS Layer.
 
-Intelligent Data Management and Operational Analytics for Autonomous Post-Harvest Material Handling Systems.
+Intelligent Data Management and Operational Analytics for Autonomous
+Post-Harvest Material Handling Systems.
 """
 
 from contextlib import asynccontextmanager
@@ -51,7 +52,8 @@ async def lifespan(_app: FastAPI):
 # Initialize FastAPI application
 app = FastAPI(
     title="Post-Harvest Material Handling DBMS API",
-    description="Operational persistence, detection indexing, JWT RBAC security, and analytics layer for autonomous post-harvest robotics.",
+    description="Operational persistence, detection indexing, JWT RBAC security, "
+    "and analytics layer for autonomous post-harvest robotics.",
     version="1.1.0",
     docs_url="/docs",
     redoc_url="/redoc",
@@ -64,7 +66,11 @@ app.add_middleware(SecurityHeadersMiddleware)
 # CORS Configuration
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS if isinstance(settings.CORS_ORIGINS, list) else [settings.CORS_ORIGINS],
+    allow_origins=(
+        settings.CORS_ORIGINS
+        if isinstance(settings.CORS_ORIGINS, list)
+        else [settings.CORS_ORIGINS]
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -80,21 +86,26 @@ app.include_router(operational_router)
 class SimulationGenerateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    seed: int = Field(default=42, ge=0, le=2147483647, description="Pseudorandom seed for generation")
+    seed: int = Field(
+        default=42, ge=0, le=2147483647, description="Pseudorandom seed for generation"
+    )
     scale: Literal["small", "medium", "demo"] = Field(
         default="demo",
         description="Scale profile: small, medium, or demo",
     )
     reset_first: bool = Field(
         default=False,
-        description="Whether to reset existing simulated data first (ADMIN role required)",
+        description="Whether to reset existing simulated data first "
+        "(ADMIN role required)",
     )
 
 
 class SimulationResetRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    confirm_purge: bool = Field(..., description="Explicit confirmation required to reset data")
+    confirm_purge: bool = Field(
+        ..., description="Explicit confirmation required to reset data"
+    )
     purge_target: Literal["SIMULATED_ONLY"] = Field(
         default="SIMULATED_ONLY",
         description="Target of purge operation",
@@ -111,9 +122,7 @@ def health_check():
     overall_status = (
         "healthy"
         if (mysql_connected and mongo_connected)
-        else "degraded"
-        if (mysql_connected or mongo_connected)
-        else "unhealthy"
+        else "degraded" if (mysql_connected or mongo_connected) else "unhealthy"
     )
 
     return {
@@ -131,7 +140,10 @@ def health_check():
 # --- Simulation Endpoints (Protected by JWT + RBAC) ---
 @app.get("/api/v1/simulation/status", tags=["Simulation"])
 def simulation_status(_principal: AuthenticatedPrincipal = Depends(get_current_user)):
-    """Returns the current simulation engine configuration and record counts (ADMIN & OPERATOR)."""
+    """
+    Returns the current simulation engine configuration and record counts (ADMIN &
+    OPERATOR).
+    """
     counts = {
         "sessions": 0,
         "tasks": 0,
@@ -144,17 +156,29 @@ def simulation_status(_principal: AuthenticatedPrincipal = Depends(get_current_u
     if check_mysql_connection():
         db = SessionLocal()
         try:
-            counts["sessions"] = db.query(SessionModel).filter_by(provenance="SIMULATED").count()
-            counts["tasks"] = db.query(TaskModel).filter_by(provenance="SIMULATED").count()
-            counts["operations"] = db.query(OperationModel).filter_by(provenance="SIMULATED").count()
-            counts["decisions"] = db.query(DecisionModel).filter_by(provenance="SIMULATED").count()
-            counts["system_events"] = db.query(SystemEventModel).filter_by(provenance="SIMULATED").count()
+            counts["sessions"] = (
+                db.query(SessionModel).filter_by(provenance="SIMULATED").count()
+            )
+            counts["tasks"] = (
+                db.query(TaskModel).filter_by(provenance="SIMULATED").count()
+            )
+            counts["operations"] = (
+                db.query(OperationModel).filter_by(provenance="SIMULATED").count()
+            )
+            counts["decisions"] = (
+                db.query(DecisionModel).filter_by(provenance="SIMULATED").count()
+            )
+            counts["system_events"] = (
+                db.query(SystemEventModel).filter_by(provenance="SIMULATED").count()
+            )
         finally:
             db.close()
 
     if check_mongodb_connection():
         mongo_db = get_mongo_db()
-        counts["detections"] = mongo_db["detections"].count_documents({"provenance": "SIMULATED"})
+        counts["detections"] = mongo_db["detections"].count_documents(
+            {"provenance": "SIMULATED"}
+        )
 
     return {
         "mode": "SIMULATED",
@@ -163,16 +187,26 @@ def simulation_status(_principal: AuthenticatedPrincipal = Depends(get_current_u
     }
 
 
-@app.post("/api/v1/simulation/generate", status_code=status.HTTP_201_CREATED, tags=["Simulation"])
+@app.post(
+    "/api/v1/simulation/generate",
+    status_code=status.HTTP_201_CREATED,
+    tags=["Simulation"],
+)
 def generate_simulation_data(
     payload: SimulationGenerateRequest,
     request: Request,
     principal: AuthenticatedPrincipal = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Trigger seeded deterministic record generation (ADMIN full; OPERATOR non-destructive only)."""
+    """
+    Trigger seeded deterministic record generation (ADMIN full; OPERATOR non-destructive
+    only).
+    """
     if payload.reset_first and principal.role != UserRole.ADMIN:
-        detail = "Access denied: clearing existing simulated data (reset_first=true) requires ADMIN role."
+        detail = (
+            "Access denied: clearing existing simulated data "
+            "(reset_first=true) requires ADMIN role."
+        )
         auth_repository.record_audit_event(
             db,
             username=principal.username,
@@ -194,7 +228,8 @@ def generate_simulation_data(
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Failed to reset data prior to generation: {type(exc).__name__}",
+                detail=f"Failed to reset data prior to generation: "
+                f"{type(exc).__name__}",
             )
 
     generator = SimulationGenerator(seed=payload.seed, scale=payload.scale)

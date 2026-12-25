@@ -1,12 +1,15 @@
 """SQLAlchemy ORM model for SystemEvent."""
 
 from datetime import datetime
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.database.base import Base
 from backend.app.models.enums import EventType, ResolutionStatus, DataProvenance
+
+if TYPE_CHECKING:
+    from backend.app.models import Device, Operation
 
 
 class SystemEvent(Base):
@@ -58,4 +61,6 @@ class SystemEvent(Base):
 
     # Relationships
     device: Mapped["Device"] = relationship("Device", back_populates="system_events")
-    operation: Mapped[Optional["Operation"]] = relationship("Operation", back_populates="system_events")
+    operation: Mapped[Optional["Operation"]] = relationship(
+        "Operation", back_populates="system_events"
+    )

@@ -1,4 +1,7 @@
-"""JWT authentication, PBKDF2 password hashing, RBAC guards, rate limiting, and security headers."""
+"""
+JWT authentication, PBKDF2 password hashing, RBAC guards, rate limiting, and security
+headers.
+"""
 
 from collections import defaultdict, deque
 from dataclasses import dataclass
@@ -85,7 +88,10 @@ ROLE_PERMISSION_MATRIX = [
     },
 ]
 
-bearer_scheme = HTTPBearer(auto_error=False, description="Paste JWT access token obtained from POST /api/v1/auth/login")
+bearer_scheme = HTTPBearer(
+    auto_error=False,
+    description="Paste JWT access token obtained from POST /api/v1/auth/login",
+)
 
 
 @dataclass(frozen=True)
@@ -102,7 +108,9 @@ class AuthenticatedPrincipal:
 
 
 class LoginRateLimiter:
-    """In-memory sliding-window failed-login throttle to mitigate brute-force attacks."""
+    """
+    In-memory sliding-window failed-login throttle to mitigate brute-force attacks.
+    """
 
     def __init__(self) -> None:
         self._attempts: Dict[str, Deque[float]] = defaultdict(deque)
@@ -138,19 +146,26 @@ login_rate_limiter = LoginRateLimiter()
 def hash_password(password: str, salt_hex: Optional[str] = None) -> str:
     """Hash a plaintext password using PBKDF2-HMAC-SHA256 with a unique random salt."""
     salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
-    derived = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS)
+    derived = hashlib.pbkdf2_hmac(
+        "sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS
+    )
     return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt.hex()}${derived.hex()}"
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
-    """Verify a password against a stored PBKDF2-HMAC-SHA256 hash using constant-time comparison."""
+    """
+    Verify a password against a stored PBKDF2-HMAC-SHA256 hash using constant-time
+    comparison.
+    """
     try:
         scheme, iterations_str, salt_hex, expected_hex = stored_hash.split("$", 3)
         if scheme != "pbkdf2_sha256":
             return False
         iterations = int(iterations_str)
         salt = bytes.fromhex(salt_hex)
-        derived = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+        derived = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), salt, iterations
+        )
         return hmac.compare_digest(derived.hex(), expected_hex)
     except (ValueError, TypeError):
         return False
@@ -165,7 +180,11 @@ def create_access_token(
 ) -> Tuple[str, str, datetime, int]:
     """Create a signed HS256 JWT access token with unique jti and expiration."""
     now = datetime.now(timezone.utc)
-    ttl_minutes = expires_minutes if expires_minutes is not None else settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+    ttl_minutes = (
+        expires_minutes
+        if expires_minutes is not None
+        else settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
+    )
     expires_at = now + timedelta(minutes=ttl_minutes)
     jti = str(uuid.uuid4())
     payload = {
@@ -176,13 +195,17 @@ def create_access_token(
         "iat": int(now.timestamp()),
         "exp": int(expires_at.timestamp()),
     }
-    token = jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    token = jwt.encode(
+        payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
+    )
     expires_in = max(0, int((expires_at - now).total_seconds()))
     return token, jti, expires_at, expires_in
 
 
 def decode_access_token(token: str) -> dict:
-    """Decode and validate a JWT access token signature, expiry, and mandatory claims."""
+    """
+    Decode and validate a JWT access token signature, expiry, and mandatory claims.
+    """
     payload = jwt.decode(
         token,
         settings.JWT_SECRET_KEY,
@@ -229,8 +252,15 @@ def get_current_user(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> AuthenticatedPrincipal:
-    """Validate Bearer JWT, enforce server-side revocation denylist, and resolve active user."""
-    if credentials is None or credentials.scheme.lower() != "bearer" or not credentials.credentials:
+    """
+    Validate Bearer JWT, enforce server-side revocation denylist, and resolve active
+    user.
+    """
+    if (
+        credentials is None
+        or credentials.scheme.lower() != "bearer"
+        or not credentials.credentials
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required. Provide a valid Bearer JWT.",
@@ -286,7 +316,9 @@ def get_current_user(
 
 
 def require_roles(*allowed_roles: UserRole) -> Callable:
-    """FastAPI dependency factory enforcing role-based access control (HTTP 403 on denial)."""
+    """
+    FastAPI dependency factory enforcing role-based access control (HTTP 403 on denial).
+    """
 
     def _dependency(
         request: Request,
@@ -295,8 +327,14 @@ def require_roles(*allowed_roles: UserRole) -> Callable:
     ) -> AuthenticatedPrincipal:
         if principal.role not in allowed_roles:
             allowed_names = ", ".join(r.value for r in allowed_roles)
-            detail = f"Access denied: role '{principal.role.value}' cannot perform this action. Required role: {allowed_names}."
-            _record_denied_audit(db, principal=principal, request=request, detail=detail)
+            detail = (
+                f"Access denied: role '{principal.role.value}' "
+                "cannot perform this action. "
+                f"Required role: {allowed_names}."
+            )
+            _record_denied_audit(
+                db, principal=principal, request=request, detail=detail
+            )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=detail,
@@ -313,7 +351,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
-        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Referrer-Policy", "strict-origin-when-cross-origin"
+        )
         if request.url.path.startswith("/api/v1/auth"):
             response.headers["Cache-Control"] = "no-store"
             response.headers["Pragma"] = "no-cache"

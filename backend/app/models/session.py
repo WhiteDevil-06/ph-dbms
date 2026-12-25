@@ -1,12 +1,15 @@
 """SQLAlchemy ORM model for Session."""
 
 from datetime import datetime
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, CheckConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.database.base import Base
 from backend.app.models.enums import SessionStatus, DataProvenance
+
+if TYPE_CHECKING:
+    from backend.app.models import Decision, Task
 
 
 class Session(Base):
@@ -53,5 +56,7 @@ class Session(Base):
     )
 
     __table_args__ = (
-        CheckConstraint("end_time IS NULL OR end_time >= start_time", name="chk_session_times"),
+        CheckConstraint(
+            "end_time IS NULL OR end_time >= start_time", name="chk_session_times"
+        ),
     )

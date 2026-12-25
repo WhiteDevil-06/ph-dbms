@@ -1,12 +1,15 @@
 """SQLAlchemy ORM model for Device."""
 
 from datetime import datetime
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.database.base import Base
 from backend.app.models.enums import DeviceStatus, DataProvenance
+
+if TYPE_CHECKING:
+    from backend.app.models import Operation, SystemEvent
 
 
 class Device(Base):

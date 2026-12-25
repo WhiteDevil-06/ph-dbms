@@ -67,10 +67,16 @@ class FakeCollection:
     def count_documents(self, query: Dict[str, Any]) -> int:
         return sum(1 for doc in self._docs if self._matches(doc, query))
 
-    def find(self, query: Dict[str, Any], _projection: Dict[str, int] | None = None) -> FakeCursor:
-        return FakeCursor([dict(doc) for doc in self._docs if self._matches(doc, query)])
+    def find(
+        self, query: Dict[str, Any], _projection: Dict[str, int] | None = None
+    ) -> FakeCursor:
+        return FakeCursor(
+            [dict(doc) for doc in self._docs if self._matches(doc, query)]
+        )
 
-    def find_one(self, query: Dict[str, Any], _projection: Dict[str, int] | None = None):
+    def find_one(
+        self, query: Dict[str, Any], _projection: Dict[str, int] | None = None
+    ):
         for doc in self._docs:
             if self._matches(doc, query):
                 return dict(doc)
@@ -82,7 +88,9 @@ class FakeCollection:
         if group_key is None:
             if not self._docs:
                 return []
-            avg_conf = sum(float(d["confidence_score"]) for d in self._docs) / len(self._docs)
+            avg_conf = sum(float(d["confidence_score"]) for d in self._docs) / len(
+                self._docs
+            )
             return [{"_id": None, "count": len(self._docs), "avg_conf": avg_conf}]
 
         field_name = group_key.lstrip("$")
@@ -112,7 +120,9 @@ class FakeMongoDatabase:
 
 @pytest.fixture()
 def operational_client():
-    """TestClient seeded with deterministic simulation records in SQLite + fake MongoDB."""
+    """
+    TestClient seeded with deterministic simulation records in SQLite + fake MongoDB.
+    """
     login_rate_limiter.reset_all()
     test_engine = create_engine(
         "sqlite:///:memory:",
@@ -120,7 +130,9 @@ def operational_client():
         poolclass=StaticPool,
     )
     Base.metadata.create_all(bind=test_engine)
-    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+    TestingSessionLocal = sessionmaker(
+        autocommit=False, autoflush=False, bind=test_engine
+    )
 
     dataset = SimulationGenerator(seed=42, scale="small").generate()
     seed_db = TestingSessionLocal()
@@ -225,8 +237,13 @@ def test_sessions_tasks_operations_decisions_and_details(operational_client):
     assert dec_res.status_code == 200
     assert len(dec_res.json()) == len(dataset.decisions)
 
-    assert client.get("/api/v1/sessions/nonexistent-id", headers=headers).status_code == 404
-    assert client.get("/api/v1/tasks/nonexistent-id", headers=headers).status_code == 404
+    assert (
+        client.get("/api/v1/sessions/nonexistent-id", headers=headers).status_code
+        == 404
+    )
+    assert (
+        client.get("/api/v1/tasks/nonexistent-id", headers=headers).status_code == 404
+    )
 
 
 def test_detections_ai_models_and_analytics_alignment(operational_client):
@@ -307,13 +324,16 @@ def test_system_events_patch_and_devices_registry(operational_client):
     )
 
 
-def test_analytics_ai_summary_auth_config_and_gemini_response(operational_client, monkeypatch):
+def test_analytics_ai_summary_auth_config_and_gemini_response(
+    operational_client, monkeypatch
+):
     client, dataset = operational_client
 
     # Unauthenticated request rejected
     assert client.post("/api/v1/analytics/ai-summary").status_code == 401
 
-    # Authenticate as OPERATOR to verify both OPERATOR and ADMIN can trigger AI summaries
+    # Authenticate as OPERATOR to verify both OPERATOR and ADMIN can trigger AI
+    # summaries
     op_login = client.post(
         "/api/v1/auth/login",
         json={"username": "operator", "password": settings.DEFAULT_OPERATOR_PASSWORD},
@@ -338,7 +358,9 @@ def test_analytics_ai_summary_auth_config_and_gemini_response(operational_client
         def json(self) -> Dict[str, Any]:
             return self._payload
 
-    def fake_post(url: str, headers: Dict[str, str], json: Dict[str, Any], timeout: float):
+    def fake_post(
+        url: str, headers: Dict[str, str], json: Dict[str, Any], timeout: float
+    ):
         captured["url"] = url
         captured["headers"] = headers
         captured["body"] = json
@@ -387,7 +409,9 @@ def test_analytics_ai_summary_auth_config_and_gemini_response(operational_client
     # Invalid API key from Gemini returns sanitized 502 without leaking key
     monkeypatch.setattr(
         "backend.app.services.ai_summary_service.httpx.post",
-        lambda *_args, **_kwargs: FakeHttpResponse(403, {"error": {"message": "API key not valid"}}),
+        lambda *_args, **_kwargs: FakeHttpResponse(
+            403, {"error": {"message": "API key not valid"}}
+        ),
     )
     bad_key_res = client.post("/api/v1/analytics/ai-summary", headers=op_headers)
     assert bad_key_res.status_code == 502

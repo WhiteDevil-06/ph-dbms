@@ -1,8 +1,8 @@
 """Pydantic schemas for operational DBMS read, update, and analytics endpoints."""
 
 from datetime import datetime
-from typing import Any, Dict, List, Optional
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated, Any, Dict, List, Literal, Optional
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from backend.app.models.enums import (
     DeviceStatus,
@@ -229,16 +229,37 @@ class OperationOutcomesResponse(BaseModel):
     provenance: str = "SIMULATED"
 
 
-class AnalyticsAISummaryResponse(BaseModel):
+SummaryText = Annotated[
+    str, StringConstraints(strict=True, strip_whitespace=True, min_length=1)
+]
+SummaryPoints = Annotated[List[SummaryText], Field(min_length=1, max_length=5)]
+
+
+class GeminiSummary(BaseModel):
+    """Only the narrative can come from the provider."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    headline: SummaryText
+    overview: SummaryText
+    positives: SummaryPoints
+    concerns: SummaryPoints
+    recommendations: SummaryPoints
+
+
+class AnalyticsSnapshot(BaseModel):
+    sessions: int
+    operations: int
+    detections: int
+    open_events: int
+    success_rate: Optional[float]
+
+
+class AnalyticsAISummaryResponse(GeminiSummary):
     model_config = ConfigDict(protected_namespaces=())
 
-    headline: str
-    overview: str
-    positives: List[str] = Field(default_factory=list)
-    concerns: List[str] = Field(default_factory=list)
-    recommendations: List[str] = Field(default_factory=list)
-    provider: str = "Google Gemini"
+    provider: Literal["Google Gemini"] = "Google Gemini"
     model_name: str
     generated_at: datetime
-    data_snapshot: Dict[str, Any] = Field(default_factory=dict)
-    provenance: str = "SIMULATED"
+    data_snapshot: AnalyticsSnapshot
+    provenance: Literal["SIMULATED"] = "SIMULATED"

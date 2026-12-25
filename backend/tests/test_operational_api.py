@@ -1,6 +1,11 @@
 """Tests for operational read, update, registry, analytics, and AI model alignment."""
 
+from datetime import timedelta
+import json
 from typing import Any, Dict, List
+from unittest.mock import Mock
+import httpx
+from pymongo.errors import PyMongoError
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -22,6 +27,7 @@ from backend.app.models import (
     SystemEvent,
     Task,
 )
+from backend.app.services import ai_summary_service
 from backend.app.services.auth_service import ensure_auth_tables_and_seed_users
 from simulator.generators.data_generator import SimulationGenerator
 
@@ -67,27 +73,37 @@ class FakeCollection:
     def count_documents(self, query: Dict[str, Any]) -> int:
         return sum(1 for doc in self._docs if self._matches(doc, query))
 
-    def find(self, query: Dict[str, Any], _projection: Dict[str, int] | None = None) -> FakeCursor:
-        return FakeCursor([dict(doc) for doc in self._docs if self._matches(doc, query)])
+    def find(
+        self, query: Dict[str, Any], _projection: Dict[str, int] | None = None
+    ) -> FakeCursor:
+        return FakeCursor(
+            [dict(doc) for doc in self._docs if self._matches(doc, query)]
+        )
 
-    def find_one(self, query: Dict[str, Any], _projection: Dict[str, int] | None = None):
+    def find_one(
+        self, query: Dict[str, Any], _projection: Dict[str, int] | None = None
+    ):
         for doc in self._docs:
             if self._matches(doc, query):
                 return dict(doc)
         return None
 
     def aggregate(self, pipeline: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        docs = self._docs
+        if "$match" in pipeline[0]:
+            docs = [doc for doc in docs if self._matches(doc, pipeline[0]["$match"])]
+            pipeline = pipeline[1:]
         group_stage = pipeline[0]["$group"]
         group_key = group_stage["_id"]
         if group_key is None:
-            if not self._docs:
+            if not docs:
                 return []
-            avg_conf = sum(float(d["confidence_score"]) for d in self._docs) / len(self._docs)
-            return [{"_id": None, "count": len(self._docs), "avg_conf": avg_conf}]
+            avg_conf = sum(float(d["confidence_score"]) for d in docs) / len(docs)
+            return [{"_id": None, "count": len(docs), "avg_conf": avg_conf}]
 
         field_name = group_key.lstrip("$")
         buckets: Dict[Any, List[float]] = {}
-        for doc in self._docs:
+        for doc in docs:
             k = doc.get(field_name)
             buckets.setdefault(k, []).append(float(doc["confidence_score"]))
         rows = [
@@ -112,7 +128,9 @@ class FakeMongoDatabase:
 
 @pytest.fixture()
 def operational_client():
-    """TestClient seeded with deterministic simulation records in SQLite + fake MongoDB."""
+    """
+    TestClient seeded with deterministic simulation records in SQLite + fake MongoDB.
+    """
     login_rate_limiter.reset_all()
     test_engine = create_engine(
         "sqlite:///:memory:",
@@ -120,7 +138,9 @@ def operational_client():
         poolclass=StaticPool,
     )
     Base.metadata.create_all(bind=test_engine)
-    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+    TestingSessionLocal = sessionmaker(
+        autocommit=False, autoflush=False, bind=test_engine
+    )
 
     dataset = SimulationGenerator(seed=42, scale="small").generate()
     seed_db = TestingSessionLocal()
@@ -225,8 +245,13 @@ def test_sessions_tasks_operations_decisions_and_details(operational_client):
     assert dec_res.status_code == 200
     assert len(dec_res.json()) == len(dataset.decisions)
 
-    assert client.get("/api/v1/sessions/nonexistent-id", headers=headers).status_code == 404
-    assert client.get("/api/v1/tasks/nonexistent-id", headers=headers).status_code == 404
+    assert (
+        client.get("/api/v1/sessions/nonexistent-id", headers=headers).status_code
+        == 404
+    )
+    assert (
+        client.get("/api/v1/tasks/nonexistent-id", headers=headers).status_code == 404
+    )
 
 
 def test_detections_ai_models_and_analytics_alignment(operational_client):
@@ -307,88 +332,207 @@ def test_system_events_patch_and_devices_registry(operational_client):
     )
 
 
-def test_analytics_ai_summary_auth_config_and_gemini_response(operational_client, monkeypatch):
+SUMMARY_URL = "/api/v1/analytics/ai-summary"
+NARRATIVE = {
+    "headline": "Simulated operations completed.",
+    "overview": "Simulated throughput remained consistent.",
+    "positives": ["High success rate.", "Stable confidence."],
+    "concerns": ["Blemished produce.", "Unresolved events."],
+    "recommendations": ["Review events.", "Review grading."],
+}
+
+
+def _reply(payload):
+    parts = [{"text": json.dumps(payload)}]
+    return {"candidates": [{"content": {"parts": parts}}]}
+
+
+@pytest.fixture()
+def gemini(monkeypatch):
+    post = Mock(return_value=httpx.Response(200, json=_reply(NARRATIVE)))
+    monkeypatch.setattr(ai_summary_service.httpx, "post", post)
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "mock-only")
+    monkeypatch.setattr(settings, "GEMINI_CLOUD_APPROVED", True)
+    return post
+
+
+def test_analytics_ai_summary_auth_config_and_gemini_response(
+    operational_client, monkeypatch, gemini
+):
     client, dataset = operational_client
-
-    # Unauthenticated request rejected
-    assert client.post("/api/v1/analytics/ai-summary").status_code == 401
-
-    # Authenticate as OPERATOR to verify both OPERATOR and ADMIN can trigger AI summaries
+    assert client.post(SUMMARY_URL).status_code == 401
     op_login = client.post(
         "/api/v1/auth/login",
         json={"username": "operator", "password": settings.DEFAULT_OPERATOR_PASSWORD},
     )
     assert op_login.status_code == 200
-    op_headers = {"Authorization": f"Bearer {op_login.json()['access_token']}"}
+    headers = {"Authorization": f"Bearer {op_login.json()['access_token']}"}
 
-    # Missing GEMINI_API_KEY returns 503 with clear guidance
-    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
-    missing_res = client.post("/api/v1/analytics/ai-summary", headers=op_headers)
-    assert missing_res.status_code == 503
-    assert "GEMINI_API_KEY" in missing_res.json()["detail"]
+    with monkeypatch.context() as config:
+        config.setattr(settings, "GEMINI_CLOUD_APPROVED", False)
+        assert client.post(SUMMARY_URL, headers=headers).status_code == 503
+    with monkeypatch.context() as config:
+        config.setattr(settings, "GEMINI_API_KEY", "")
+        missing = client.post(SUMMARY_URL, headers=headers)
+        assert missing.status_code == 503
+        assert "GEMINI_API_KEY" in missing.json()["detail"]
+    gemini.assert_not_called()
 
-    # Mock a valid Gemini generateContent response
-    captured: Dict[str, Any] = {}
-
-    class FakeHttpResponse:
-        def __init__(self, status_code: int, payload: Dict[str, Any]):
-            self.status_code = status_code
-            self._payload = payload
-
-        def json(self) -> Dict[str, Any]:
-            return self._payload
-
-    def fake_post(url: str, headers: Dict[str, str], json: Dict[str, Any], timeout: float):
-        captured["url"] = url
-        captured["headers"] = headers
-        captured["body"] = json
-        captured["timeout"] = timeout
-        return FakeHttpResponse(
-            200,
-            {
-                "candidates": [
-                    {
-                        "content": {
-                            "parts": [
-                                {
-                                    "text": (
-                                        '{"headline":"Strong throughput with minor defect pressure.",'
-                                        '"overview":"Simulated operations ran smoothly overall with healthy completion rates.",'
-                                        '"positives":["High overall operation success rate.","Consistent vision confidence across classes."],'
-                                        '"concerns":["Blemished and reject produce shares need monitoring.","Open system events remain unresolved."],'
-                                        '"recommendations":["Review open device alerts.","Audit slowest actuation stage."]}'
-                                    )
-                                }
-                            ]
-                        }
-                    }
-                ]
-            },
-        )
-
-    monkeypatch.setattr(settings, "GEMINI_API_KEY", "test-fake-gemini-key")
     monkeypatch.setattr(settings, "GEMINI_MODEL", "gemini-3.1-flash-lite")
-    monkeypatch.setattr("backend.app.services.ai_summary_service.httpx.post", fake_post)
-
-    ok_res = client.post("/api/v1/analytics/ai-summary", headers=op_headers)
-    assert ok_res.status_code == 200
-    body = ok_res.json()
+    response = client.post(SUMMARY_URL, headers=headers)
+    assert response.status_code == 200
+    body = response.json()
     assert body["provider"] == "Google Gemini"
-    assert body["model_name"] == "gemini-3.1-flash-lite"
+    assert body["model_name"] == settings.GEMINI_MODEL
     assert body["provenance"] == "SIMULATED"
-    assert len(body["positives"]) == 2
-    assert len(body["concerns"]) == 2
-    assert len(body["recommendations"]) == 2
+    assert all(body[key] == value for key, value in NARRATIVE.items())
     assert body["data_snapshot"]["sessions"] == len(dataset.sessions)
     assert body["data_snapshot"]["detections"] == len(dataset.detections)
-    assert captured["headers"]["x-goog-api-key"] == "test-fake-gemini-key"
-    assert "gemini-3.1-flash-lite:generateContent" in captured["url"]
+    assert gemini.call_args.kwargs["headers"]["x-goog-api-key"] == "mock-only"
+    assert "gemini-3.1-flash-lite:generateContent" in gemini.call_args.args[0]
 
-    # Invalid API key from Gemini returns sanitized 502 without leaking key
-    monkeypatch.setattr(
-        "backend.app.services.ai_summary_service.httpx.post",
-        lambda *_args, **_kwargs: FakeHttpResponse(403, {"error": {"message": "API key not valid"}}),
+    gemini.return_value = httpx.Response(403, text="mock-only")
+    denied = client.post(SUMMARY_URL, headers=headers)
+    assert denied.status_code == 502
+    assert "mock-only" not in denied.text
+
+
+def test_gemini_receives_only_simulated_aggregates(operational_client, gemini):
+    client, dataset = operational_client
+    headers = _auth_headers(client)
+    dataset.detections.append(
+        dict(dataset.detections[0], provenance="MANUAL_TEST", class_label="PRIVATE")
     )
-    bad_key_res = client.post("/api/v1/analytics/ai-summary", headers=op_headers)
-    assert bad_key_res.status_code == 502
-    assert "test-fake-gemini-key" not in bad_key_res.text
+    dataset.detections[0]["class_label"] = "UNKNOWN_LABEL"
+    db_gen = app.dependency_overrides[get_db]()
+    db = next(db_gen)
+    try:
+        for row in db.query(SystemEvent):
+            row.resolution_status = "RESOLVED"
+        for state in ("ACKNOWLEDGED", "OPEN", "RESOLVED"):
+            db.add(
+                SystemEvent(
+                    **dict(
+                        dataset.system_events[0],
+                        event_id=state,
+                        resolution_status=state,
+                        description="Private event text",
+                    )
+                )
+            )
+        db.add(
+            SystemEvent(
+                **dict(
+                    dataset.system_events[0],
+                    event_id="manual",
+                    resolution_status="OPEN",
+                    provenance="MANUAL_TEST",
+                )
+            )
+        )
+        # Even a simulated child must not pull a manual parent into analytics.
+        for idx in range(1, 22):
+            session = dict(dataset.sessions[0], session_id=f"private-{idx}")
+            shift = timedelta(days=idx)
+            session["start_time"] += shift
+            session["end_time"] += shift
+            if idx == 21:
+                session["provenance"] = "MANUAL_TEST"
+            db.add(SessionModel(**session))
+            task = dict(
+                dataset.tasks[0],
+                task_id=f"task-{idx}",
+                session_id=session["session_id"],
+            )
+            db.add(Task(**task))
+            db.add(
+                Operation(
+                    **dict(
+                        dataset.operations[0],
+                        operation_id=f"op-{idx}",
+                        task_id=task["task_id"],
+                        operation_type="PRIVATE_TYPE",
+                        operation_status="FAILURE" if idx == 20 else "SUCCESS",
+                    )
+                )
+            )
+        db.add(
+            Operation(
+                **dict(
+                    dataset.operations[0],
+                    operation_id="manual",
+                    provenance="MANUAL_TEST",
+                )
+            )
+        )
+        db.commit()
+    finally:
+        db_gen.close()
+
+    result = client.post(SUMMARY_URL, headers=headers)
+    assert result.status_code == 200
+    snapshot = result.json()["data_snapshot"]
+    assert snapshot["sessions"] == 21
+    assert snapshot["open_events"] == 2
+    assert snapshot["operations"] == len(dataset.operations) + 20
+    assert snapshot["detections"] == len(dataset.detections) - 1
+    prompt = gemini.call_args.kwargs["json"]["contents"][0]["parts"][0]["text"]
+    for private in (
+        "PRIVATE",
+        "UNKNOWN_LABEL",
+        "Private event text",
+        "private-",
+        "session_id",
+        "device_id",
+        dataset.sessions[0]["session_id"],
+        dataset.system_events[0]["device_id"],
+    ):
+        assert private not in prompt
+    metrics = json.loads(prompt.split("AGGREGATED METRICS JSON:")[1])
+    assert metrics["overview"]["open_system_events"] == 2
+    assert metrics["total_batch_count"] == 21
+    trends = metrics["batch_success_trends_recent"]
+    assert len(trends) == 12
+    assert trends[-1] == {"success_rate": 0, "total_operations": 1}
+
+
+def test_mongo_outage_blocks_gemini(operational_client, gemini, monkeypatch):
+    client, _ = operational_client
+    headers = _auth_headers(client)
+    failures = Mock(side_effect=PyMongoError("private error"))
+    monkeypatch.setattr(FakeCollection, "aggregate", failures)
+    for path in ("overview", "produce-classes"):
+        assert (
+            client.get(f"/api/v1/analytics/{path}", headers=headers).status_code == 503
+        )
+    response = client.post(SUMMARY_URL, headers=headers)
+    assert response.status_code == 503
+    assert "private error" not in response.text
+    gemini.assert_not_called()
+
+
+def test_gemini_errors_are_sanitized(operational_client, gemini):
+    client, _ = operational_client
+    headers = _auth_headers(client)
+    for body in (
+        [],
+        {},
+        {"candidates": [None]},
+        _reply(None),
+        _reply([]),
+        _reply({"headline": "missing fields"}),
+        _reply(dict(NARRATIVE, headline=None)),
+        _reply(dict(NARRATIVE, overview="  ")),
+        _reply(dict(NARRATIVE, positives=[None])),
+        _reply(dict(NARRATIVE, concerns="private error")),
+        _reply(dict(NARRATIVE, recommendations=[])),
+        _reply(dict(NARRATIVE, provenance="MANUAL_TEST")),
+    ):
+        gemini.return_value = httpx.Response(200, json=body)
+        response = client.post(SUMMARY_URL, headers=headers)
+        assert response.status_code == 502
+        assert "private error" not in response.text
+    gemini.return_value = httpx.Response(429)
+    assert client.post(SUMMARY_URL, headers=headers).status_code == 429
+    gemini.side_effect = httpx.ReadTimeout("private error")
+    assert client.post(SUMMARY_URL, headers=headers).status_code == 504

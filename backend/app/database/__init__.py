@@ -1,7 +1,12 @@
 """Database modules and connection dependencies."""
 
 from backend.app.database.base import Base
-from backend.app.database.mysql import engine, SessionLocal, get_db, check_mysql_connection
+from backend.app.database.mysql import (
+    engine,
+    SessionLocal,
+    get_db,
+    check_mysql_connection,
+)
 from backend.app.database.mongodb import (
     get_mongo_client,
     get_mongo_db,

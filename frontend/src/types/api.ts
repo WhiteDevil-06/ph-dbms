@@ -274,15 +274,15 @@ export interface AnalyticsAISummaryResponse {
   positives: string[];
   concerns: string[];
   recommendations: string[];
-  provider: string;
+  provider: "Google Gemini";
   model_name: string;
   generated_at: string;
   data_snapshot: {
-    sessions?: number;
-    operations?: number;
-    detections?: number;
-    open_events?: number;
-    success_rate?: number | null;
+    sessions: number;
+    operations: number;
+    detections: number;
+    open_events: number;
+    success_rate: number | null;
   };
-  provenance: string;
+  provenance: "SIMULATED";
 }

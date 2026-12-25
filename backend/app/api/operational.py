@@ -289,7 +289,18 @@ def analytics_operation_outcomes(
     return operational_service.get_operation_outcomes_analytics(db)
 
 
-@router.post("/analytics/ai-summary", response_model=AnalyticsAISummaryResponse)
+@router.post(
+    "/analytics/ai-summary",
+    response_model=AnalyticsAISummaryResponse,
+    responses={
+        400: {"description": "Empty simulation dataset"},
+        401: {"description": "Authentication required"},
+        429: {"description": "Gemini rate limit reached"},
+        502: {"description": "Gemini failed or returned an invalid summary"},
+        503: {"description": "Gemini or detection analytics unavailable"},
+        504: {"description": "Gemini request timed out"},
+    },
+)
 def analytics_ai_summary(
     _principal: AuthenticatedPrincipal = Depends(get_current_user),
     db: Session = Depends(get_db),

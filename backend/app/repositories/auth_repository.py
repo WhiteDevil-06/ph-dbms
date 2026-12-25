@@ -46,11 +46,17 @@ def create_user(
     return user
 
 
-def revoke_token(db: Session, *, jti: str, user_id: str, expires_at: datetime) -> RevokedToken:
+def revoke_token(
+    db: Session, *, jti: str, user_id: str, expires_at: datetime
+) -> RevokedToken:
     existing = db.query(RevokedToken).filter_by(jti=jti).first()
     if existing:
         return existing
-    expires_naive = expires_at.astimezone(timezone.utc).replace(tzinfo=None) if expires_at.tzinfo else expires_at
+    expires_naive = (
+        expires_at.astimezone(timezone.utc).replace(tzinfo=None)
+        if expires_at.tzinfo
+        else expires_at
+    )
     record = RevokedToken(
         jti=jti,
         user_id=user_id,

@@ -11,14 +11,20 @@ from backend.app.database import (
 
 
 def test_mysql_connection_check_fails_gracefully():
-    """Verify that when MySQL is offline, check_mysql_connection returns False without crashing."""
+    """
+    Verify that when MySQL is offline, check_mysql_connection returns False without
+    crashing.
+    """
     is_connected = check_mysql_connection()
     # In test environment without running MySQL container, it must return False safely
     assert isinstance(is_connected, bool)
 
 
 def test_mongodb_connection_check_fails_gracefully():
-    """Verify that when MongoDB is offline, check_mongodb_connection returns False without crashing."""
+    """
+    Verify that when MongoDB is offline, check_mongodb_connection returns False without
+    crashing.
+    """
     is_connected = check_mongodb_connection()
     # In test environment without running MongoDB container, it must return False safely
     assert isinstance(is_connected, bool)

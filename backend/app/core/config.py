@@ -1,7 +1,7 @@
 """Application configuration management using Pydantic Settings."""
 
 from typing import List, Union
-from pydantic import Field, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,7 +22,10 @@ class Settings(BaseSettings):
     BACKEND_HOST: str = "127.0.0.1"
     BACKEND_PORT: int = 8000
     API_V1_PREFIX: str = "/api/v1"
-    CORS_ORIGINS: Union[List[str], str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    CORS_ORIGINS: Union[List[str], str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ]
 
     # Provenance and Simulation
     DATA_SOURCE_MODE: str = "SIMULATION"
@@ -30,9 +33,13 @@ class Settings(BaseSettings):
     ENABLE_SIMULATION_RESET: bool = True
 
     # JWT Authentication & RBAC Security (DEC-08)
-    JWT_SECRET_KEY: str = "ph-dbms-local-dev-jwt-secret-key-change-in-production-0123456789"
+    JWT_SECRET_KEY: str = (
+        "ph-dbms-local-dev-jwt-secret-key-change-in-production-0123456789"
+    )
     JWT_ALGORITHM: str = "HS256"
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 480  # 8 hours (full shift / extended session)
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = (
+        480  # 8 hours (full shift / extended session)
+    )
     AUTH_RATE_LIMIT_MAX_ATTEMPTS: int = 5
     AUTH_RATE_LIMIT_WINDOW_SECONDS: int = 300
     DEFAULT_ADMIN_PASSWORD: str = "Admin@1234"
@@ -46,7 +53,8 @@ class Settings(BaseSettings):
     MYSQL_PASSWORD: str = "apppassword_local"
     MYSQL_ROOT_PASSWORD: str = "rootpassword_local"
     DATABASE_URL: str = (
-        "mysql+pymysql://post_harvest_app:apppassword_local@localhost:3306/post_harvest_db"
+        f"mysql+pymysql://{MYSQL_USER}:{MYSQL_PASSWORD}@"
+        f"{MYSQL_HOST}:{MYSQL_PORT}/{MYSQL_DATABASE}"
     )
 
     # MongoDB Telemetry Database
@@ -56,10 +64,12 @@ class Settings(BaseSettings):
     MONGODB_USER: str = "admin"
     MONGODB_PASSWORD: str = "adminpassword_local"
     MONGODB_URI: str = (
-        "mongodb://admin:adminpassword_local@localhost:27017/post_harvest_telemetry?authSource=admin"
+        f"mongodb://{MONGODB_USER}:{MONGODB_PASSWORD}@"
+        f"{MONGODB_HOST}:{MONGODB_PORT}/{MONGODB_DATABASE}?authSource=admin"
     )
 
     # Cloud LLM Analytics Summary (Google Gemini API — server-side only)
+    GEMINI_CLOUD_APPROVED: bool = False
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.1-flash-lite"
     GEMINI_TIMEOUT_SECONDS: float = 30.0
@@ -70,6 +80,7 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             if v.startswith("[") and v.endswith("]"):
                 import json
+
                 try:
                     return json.loads(v)
                 except Exception:

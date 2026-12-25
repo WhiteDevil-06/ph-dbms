@@ -1,12 +1,23 @@
 """SQLAlchemy ORM model for Task."""
 
 from datetime import datetime
-from typing import List, Optional
-from sqlalchemy import String, DateTime, Text, Enum as SQLEnum, ForeignKey, CheckConstraint, func
+from typing import TYPE_CHECKING, List, Optional
+from sqlalchemy import (
+    String,
+    DateTime,
+    Text,
+    Enum as SQLEnum,
+    ForeignKey,
+    CheckConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.database.base import Base
 from backend.app.models.enums import TaskPriority, TaskStatus, DataProvenance
+
+if TYPE_CHECKING:
+    from backend.app.models import Decision, Operation, Session
 
 
 class Task(Base):

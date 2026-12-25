@@ -1,0 +1,3 @@
+[flake8]
+# Match the Black formatter used by the backend review workflow.
+max-line-length = 88

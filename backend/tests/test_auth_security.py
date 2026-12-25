@@ -1,4 +1,7 @@
-"""Comprehensive security, JWT session, RBAC (ADMIN vs OPERATOR), and input validation tests."""
+"""
+Comprehensive security, JWT session, RBAC (ADMIN vs OPERATOR), and input validation
+tests.
+"""
 
 from datetime import datetime, timedelta, timezone
 import jwt
@@ -26,7 +29,9 @@ def auth_client():
         poolclass=StaticPool,
     )
     Base.metadata.create_all(bind=test_engine)
-    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
+    TestingSessionLocal = sessionmaker(
+        autocommit=False, autoflush=False, bind=test_engine
+    )
 
     seed_db = TestingSessionLocal()
     ensure_auth_tables_and_seed_users(db_session=seed_db)
@@ -49,11 +54,15 @@ def auth_client():
 
 
 def _login(client: TestClient, username: str, password: str):
-    return client.post("/api/v1/auth/login", json={"username": username, "password": password})
+    return client.post(
+        "/api/v1/auth/login", json={"username": username, "password": password}
+    )
 
 
 def test_password_hashing_uses_unique_salts_and_verifies():
-    """Verify PBKDF2-HMAC-SHA256 produces distinct salted hashes and verifies accurately."""
+    """
+    Verify PBKDF2-HMAC-SHA256 produces distinct salted hashes and verifies accurately.
+    """
     h1 = hash_password("StrongPass!2026")
     h2 = hash_password("StrongPass!2026")
     assert h1 != h2
@@ -63,7 +72,10 @@ def test_password_hashing_uses_unique_salts_and_verifies():
 
 
 def test_admin_and_operator_login_issue_valid_8h_jwt(auth_client: TestClient):
-    """Verify ADMIN and OPERATOR logins return signed JWTs with 8-hour TTL and no password leak."""
+    """
+    Verify ADMIN and OPERATOR logins return signed JWTs with 8-hour TTL and no password
+    leak.
+    """
     for username, password, expected_role in [
         ("admin", settings.DEFAULT_ADMIN_PASSWORD, "ADMIN"),
         ("operator", settings.DEFAULT_OPERATOR_PASSWORD, "OPERATOR"),
@@ -93,25 +105,43 @@ def test_invalid_credentials_do_not_enumerate_usernames(auth_client: TestClient)
     unknown_user = _login(auth_client, "nonexistent_user", "WrongPassword123")
     assert wrong_pw.status_code == 401
     assert unknown_user.status_code == 401
-    assert wrong_pw.json()["detail"] == unknown_user.json()["detail"] == "Invalid username or password."
+    assert (
+        wrong_pw.json()["detail"]
+        == unknown_user.json()["detail"]
+        == "Invalid username or password."
+    )
 
 
 def test_sql_injection_payload_safely_rejected(auth_client: TestClient):
-    """SQL injection attempts in username are rejected cleanly by Pydantic regex validation."""
+    """
+    SQL injection attempts in username are rejected cleanly by Pydantic regex
+    validation.
+    """
     res = _login(auth_client, "admin' OR '1'='1", "anything123")
     assert res.status_code == 422
 
 
-def test_unauthenticated_and_tampered_and_expired_tokens_rejected(auth_client: TestClient):
+def test_unauthenticated_and_tampered_and_expired_tokens_rejected(
+    auth_client: TestClient,
+):
     """Protected endpoints must return 401 for missing, tampered, or expired JWTs."""
     # Missing token
     assert auth_client.get("/api/v1/simulation/status").status_code == 401
     assert auth_client.get("/api/v1/auth/me").status_code == 401
 
     # Tampered signature
-    valid_token = _login(auth_client, "admin", settings.DEFAULT_ADMIN_PASSWORD).json()["access_token"]
-    tampered = valid_token[:-4] + ("AAAA" if not valid_token.endswith("AAAA") else "BBBB")
-    assert auth_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {tampered}"}).status_code == 401
+    valid_token = _login(auth_client, "admin", settings.DEFAULT_ADMIN_PASSWORD).json()[
+        "access_token"
+    ]
+    tampered = valid_token[:-4] + (
+        "AAAA" if not valid_token.endswith("AAAA") else "BBBB"
+    )
+    assert (
+        auth_client.get(
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {tampered}"}
+        ).status_code
+        == 401
+    )
 
     # Expired token
     expired_payload = {
@@ -122,15 +152,23 @@ def test_unauthenticated_and_tampered_and_expired_tokens_rejected(auth_client: T
         "iat": int((datetime.now(timezone.utc) - timedelta(hours=10)).timestamp()),
         "exp": int((datetime.now(timezone.utc) - timedelta(hours=1)).timestamp()),
     }
-    expired_token = jwt.encode(expired_payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
-    exp_res = auth_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {expired_token}"})
+    expired_token = jwt.encode(
+        expired_payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
+    )
+    exp_res = auth_client.get(
+        "/api/v1/auth/me", headers={"Authorization": f"Bearer {expired_token}"}
+    )
     assert exp_res.status_code == 401
     assert "expired" in exp_res.json()["detail"].lower()
 
 
 def test_logout_revokes_jwt_server_side(auth_client: TestClient):
-    """After POST /api/v1/auth/logout, replaying the same JWT must immediately return 401."""
-    token = _login(auth_client, "operator", settings.DEFAULT_OPERATOR_PASSWORD).json()["access_token"]
+    """
+    After POST /api/v1/auth/logout, replaying the same JWT must immediately return 401.
+    """
+    token = _login(auth_client, "operator", settings.DEFAULT_OPERATOR_PASSWORD).json()[
+        "access_token"
+    ]
     headers = {"Authorization": f"Bearer {token}"}
 
     # Valid before logout
@@ -151,17 +189,26 @@ def test_logout_revokes_jwt_server_side(auth_client: TestClient):
 
 
 def test_rbac_role_differentiation_admin_vs_operator(auth_client: TestClient):
-    """Verify OPERATOR is blocked (403) from destructive/admin actions while ADMIN succeeds."""
-    admin_headers = {
-        "Authorization": f"Bearer {_login(auth_client, 'admin', settings.DEFAULT_ADMIN_PASSWORD).json()['access_token']}"
-    }
-    op_headers = {
-        "Authorization": f"Bearer {_login(auth_client, 'operator', settings.DEFAULT_OPERATOR_PASSWORD).json()['access_token']}"
-    }
+    """
+    Verify OPERATOR is blocked (403) from destructive/admin actions while ADMIN
+    succeeds.
+    """
+    admin_login = _login(auth_client, "admin", settings.DEFAULT_ADMIN_PASSWORD)
+    admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+    op_login = _login(auth_client, "operator", settings.DEFAULT_OPERATOR_PASSWORD)
+    op_headers = {"Authorization": f"Bearer {op_login.json()['access_token']}"}
 
     # Both roles can read simulation status and permissions matrix
-    assert auth_client.get("/api/v1/simulation/status", headers=op_headers).status_code == 200
-    assert auth_client.get("/api/v1/auth/permissions-matrix", headers=op_headers).status_code == 200
+    assert (
+        auth_client.get("/api/v1/simulation/status", headers=op_headers).status_code
+        == 200
+    )
+    assert (
+        auth_client.get(
+            "/api/v1/auth/permissions-matrix", headers=op_headers
+        ).status_code
+        == 200
+    )
 
     # OPERATOR can run non-destructive generate (reset_first=False)
     gen_ok = auth_client.post(
@@ -189,9 +236,13 @@ def test_rbac_role_differentiation_admin_vs_operator(auth_client: TestClient):
 
     # OPERATOR is DENIED (403) on admin-only user list and audit logs
     assert auth_client.get("/api/v1/auth/users", headers=op_headers).status_code == 403
-    assert auth_client.get("/api/v1/auth/audit-logs", headers=op_headers).status_code == 403
+    assert (
+        auth_client.get("/api/v1/auth/audit-logs", headers=op_headers).status_code
+        == 403
+    )
 
-    # ADMIN succeeds on users list (no password_hash exposed) and audit logs (records 403 denials!)
+    # ADMIN succeeds on users list (no password_hash exposed) and audit logs (records
+    # 403 denials!)
     users_res = auth_client.get("/api/v1/auth/users", headers=admin_headers)
     assert users_res.status_code == 200
     users = users_res.json()
@@ -207,15 +258,21 @@ def test_rbac_role_differentiation_admin_vs_operator(auth_client: TestClient):
 
 
 def test_strict_input_validation_on_auth_and_simulation(auth_client: TestClient):
-    """Verify strict Pydantic validation rejects invalid fields, scales, seeds, and extra keys."""
-    admin_headers = {
-        "Authorization": f"Bearer {_login(auth_client, 'admin', settings.DEFAULT_ADMIN_PASSWORD).json()['access_token']}"
-    }
+    """
+    Verify strict Pydantic validation rejects invalid fields, scales, seeds, and extra
+    keys.
+    """
+    admin_login = _login(auth_client, "admin", settings.DEFAULT_ADMIN_PASSWORD)
+    admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
 
     # Extra unknown field in login rejected
     res_extra = auth_client.post(
         "/api/v1/auth/login",
-        json={"username": "admin", "password": settings.DEFAULT_ADMIN_PASSWORD, "role": "ADMIN"},
+        json={
+            "username": "admin",
+            "password": settings.DEFAULT_ADMIN_PASSWORD,
+            "role": "ADMIN",
+        },
     )
     assert res_extra.status_code == 422
 
@@ -237,7 +294,9 @@ def test_strict_input_validation_on_auth_and_simulation(auth_client: TestClient)
 
 
 def test_brute_force_rate_limit_triggers_429(auth_client: TestClient):
-    """After 5 consecutive failed logins, the 6th attempt must be throttled with HTTP 429."""
+    """
+    After 5 consecutive failed logins, the 6th attempt must be throttled with HTTP 429.
+    """
     for _ in range(settings.AUTH_RATE_LIMIT_MAX_ATTEMPTS):
         res = _login(auth_client, "operator", "WrongPass999")
         assert res.status_code == 401
@@ -248,11 +307,16 @@ def test_brute_force_rate_limit_triggers_429(auth_client: TestClient):
 
 
 def test_security_headers_attached(auth_client: TestClient):
-    """Verify defensive security headers are present on responses, with no-store on auth routes."""
+    """
+    Verify defensive security headers are present on responses, with no-store on auth
+    routes.
+    """
     health_res = auth_client.get("/health")
     assert health_res.headers.get("X-Content-Type-Options") == "nosniff"
     assert health_res.headers.get("X-Frame-Options") == "DENY"
-    assert health_res.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    assert (
+        health_res.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"
+    )
 
     login_res = _login(auth_client, "admin", settings.DEFAULT_ADMIN_PASSWORD)
     assert login_res.headers.get("Cache-Control") == "no-store"

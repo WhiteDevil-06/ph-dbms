@@ -129,6 +129,30 @@
 - **`GET /api/v1/sessions/{session_id}`**
   - **Response 200 OK**: Full session object including summary task and operation counts.
 
+#### Session CRUD simulation
+
+**SOURCE FACT** — An admin can demonstrate the full lifecycle on a disposable
+simulated session. Both authenticated roles retain read access.
+The dashboard uses the existing detail endpoint for every read and verification.
+All paths below are relative to `/api/v1`.
+
+| Method and path | Input | Expected result |
+| --- | --- | --- |
+| `POST /sessions` | JSON `{"seed":42,"notes":"Initial inspection"}` | 201 with the created session summary |
+| `GET /sessions/{session_id}` | ID returned by POST | 200 with session detail |
+| `PATCH /sessions/{session_id}` | JSON `{"notes":"Inspection verified"}` | 200 with updated summary |
+| `DELETE /sessions/{session_id}?confirm_delete=true` | Explicit confirmation | 204 with no body |
+| `GET /sessions/{session_id}` after deletion | Same ID | 404 |
+
+**PROPOSAL** — Writes require ADMIN (401 without login, 403 for OPERATOR).
+Only the seed (integer 0–2147483647, default 42) and notes (1–500 trimmed
+characters) are accepted on create. Only notes may be patched. Invalid payloads
+return 422, missing confirmation returns 400, and unknown IDs return 404.
+The server generates a unique `crud-` ID and stamps `SIMULATED`. Only a demo
+session can be edited or deleted (409 otherwise). Deletion rejects linked tasks,
+decisions, detections or telemetry (409), and fails closed if MongoDB cannot
+be checked (503). The simulation does not call the bulk reset endpoint.
+
 ### 3.4 Tasks (`/api/v1/tasks`)
 - **`GET /api/v1/tasks`**
   - **Query Params**: `session_id`, `task_status`, `priority`, `task_type`, `limit`, `offset`.

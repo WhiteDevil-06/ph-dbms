@@ -52,6 +52,27 @@ def list_sessions(
     return items, total
 
 
+def lock_session(db: Session, session_id: str) -> Optional[SessionModel]:
+    return (
+        db.query(SessionModel)
+        .filter(SessionModel.session_id == session_id)
+        .with_for_update()
+        .one_or_none()
+    )
+
+
+def save_session(db: Session, row: SessionModel) -> SessionModel:
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def delete_session(db: Session, row: SessionModel) -> None:
+    db.delete(row)
+    db.commit()
+
+
 def get_session_by_id(db: Session, session_id: str) -> Optional[SessionModel]:
     return db.query(SessionModel).filter(SessionModel.session_id == session_id).first()
 

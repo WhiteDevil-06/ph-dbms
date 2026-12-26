@@ -6,7 +6,11 @@ from fastapi import APIRouter, Depends, Query, Response
 from pymongo.database import Database
 from sqlalchemy.orm import Session
 
-from backend.app.core.security import AuthenticatedPrincipal, get_current_user
+from backend.app.core.security import (
+    AuthenticatedPrincipal,
+    get_current_user,
+    require_roles,
+)
 from backend.app.database.mongodb import check_mongodb_connection, get_mongo_db
 from backend.app.database.mysql import get_db
 from backend.app.models.enums import (
@@ -17,11 +21,14 @@ from backend.app.models.enums import (
     SessionStatus,
     TaskPriority,
     TaskStatus,
+    UserRole,
 )
 from backend.app.schemas.operational import (
     AIModelItem,
     AnalyticsAISummaryResponse,
     AnalyticsOverview,
+    CreateDemoSession,
+    SessionNotes,
     DecisionItem,
     DetectionItem,
     DeviceItem,
@@ -45,6 +52,37 @@ def get_optional_mongo_db() -> Optional[Database]:
     if not check_mongodb_connection():
         return None
     return get_mongo_db()
+
+
+@router.post("/sessions", status_code=201, response_model=SessionSummary)
+def create_demo_session(
+    payload: CreateDemoSession,
+    _admin: AuthenticatedPrincipal = Depends(require_roles(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    return operational_service.create_demo_session(db, payload.seed, payload.notes)
+
+
+@router.patch("/sessions/{session_id}", response_model=SessionSummary)
+def update_demo_session(
+    session_id: str,
+    payload: SessionNotes,
+    _admin: AuthenticatedPrincipal = Depends(require_roles(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+):
+    return operational_service.update_demo_session(db, session_id, payload.notes)
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+def delete_demo_session(
+    session_id: str,
+    confirm_delete: bool = False,
+    _admin: AuthenticatedPrincipal = Depends(require_roles(UserRole.ADMIN)),
+    db: Session = Depends(get_db),
+    mongo_db: Optional[Database] = Depends(get_optional_mongo_db),
+):
+    operational_service.delete_demo_session(db, session_id, confirm_delete, mongo_db)
+    return Response(status_code=204)
 
 
 @router.get("/sessions", response_model=List[SessionSummary])

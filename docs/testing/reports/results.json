@@ -1,0 +1,2590 @@
+{
+  "run": {
+    "meta": {
+      "collectionId": "aed6faa9-cce0-4847-bf7a-b3baa9df89ed",
+      "collectionName": "PH-DBMS | Simulation & session CRUD",
+      "started": 1798176415557,
+      "completed": 1798176423044,
+      "duration": 7487
+    },
+    "summary": {
+      "iterations": {
+        "executed": 1,
+        "errors": 0
+      },
+      "executedRequests": {
+        "executed": 48,
+        "errors": 0
+      },
+      "prerequestScripts": {
+        "executed": 48,
+        "errors": 0
+      },
+      "postresponseScripts": {
+        "executed": 48,
+        "errors": 0
+      },
+      "tests": {
+        "executed": 105,
+        "failed": 0,
+        "passed": 105,
+        "skipped": 0
+      },
+      "timeStats": {
+        "responseAverage": 61.12500000000001,
+        "responseMin": 15,
+        "responseMax": 404,
+        "responseStandardDeviation": 71.33799390927669
+      }
+    },
+    "executions": [
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "d2dfee03-be31-4784-8ce0-d0ada9263296",
+          "name": "TC-01 Check both databases",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "health"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "8d0b96c0-4931-4770-8419-f713c863a54f",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 107,
+          "responseSize": 172,
+          "downloadedBytes": 172
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "MySQL connected",
+            "status": "passed"
+          },
+          {
+            "name": "MongoDB connected",
+            "status": "passed"
+          },
+          {
+            "name": "Simulation only",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "02cca582-46cf-4508-a7cd-4ec99a84b03e",
+          "name": "TC-02 Require authentication",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "1a95f35e-7ef2-4315-8d81-8208e45a2a21",
+          "_details": {
+            "name": "Unauthorized",
+            "detail": "Similar to 403 Forbidden, but specifically for use when authentication is possible but has failed or not yet been provided. The response must include a WWW-Authenticate header field containing a challenge applicable to the requested resource.",
+            "code": 401,
+            "standardName": "Unauthorized"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "cookies": [],
+          "responseTime": 18,
+          "responseSize": 65,
+          "downloadedBytes": 65
+        },
+        "tests": [
+          {
+            "name": "HTTP 401",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "ead956b1-192c-41e3-99ff-cae4fa2c6401",
+          "name": "TC-03 Reject invalid login",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "login"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "92299ee1-9b9d-4787-8b0c-cecacdaaba85",
+          "_details": {
+            "name": "Unauthorized",
+            "detail": "Similar to 403 Forbidden, but specifically for use when authentication is possible but has failed or not yet been provided. The response must include a WWW-Authenticate header field containing a challenge applicable to the requested resource.",
+            "code": 401,
+            "standardName": "Unauthorized"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "cookies": [],
+          "responseTime": 59,
+          "responseSize": 42,
+          "downloadedBytes": 42
+        },
+        "tests": [
+          {
+            "name": "HTTP 401",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "24dd0ad2-0792-4200-855b-7a6e9cc75adc",
+          "name": "TC-04 Sign in as admin",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "login"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "3646ae73-a782-4bde-b26d-5326cc8f7152",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 306,
+          "responseSize": 716,
+          "downloadedBytes": 716
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Correct role",
+            "status": "passed"
+          },
+          {
+            "name": "Token issued",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "a380b425-cbec-4112-811f-3958fb77c5ef",
+          "name": "TC-05 Sign in as operator",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "login"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "48d2aeaa-7564-48f2-86d0-368248aa463c",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 404,
+          "responseSize": 649,
+          "downloadedBytes": 649
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Correct role",
+            "status": "passed"
+          },
+          {
+            "name": "Token issued",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "e1989ec7-1d77-4f12-8e03-d28b02fb3f43",
+          "name": "TC-06 Read identity",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "me"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "15bf737a-24d1-4b59-8daa-4916e14ad19c",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 38,
+          "responseSize": 432,
+          "downloadedBytes": 432
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Admin identity",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "02bf7553-5479-419c-92ba-ebfb0401e112",
+          "name": "TC-07 Inspect permissions",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "permissions-matrix"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "90e5aaac-692b-46b1-9c4e-afb1f980cb6a",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 26,
+          "responseSize": 1506,
+          "downloadedBytes": 1506
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Role matrix",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "8439301a-ba40-4975-b953-3930b7efedd6",
+          "name": "TC-08 Read user list",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "users"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "1d4a34b1-f4b2-49d0-8e97-19bfbca2c22e",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 34,
+          "responseSize": 608,
+          "downloadedBytes": 608
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Password hashes excluded",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "eb894496-a081-434a-83ec-efb0b42f0871",
+          "name": "TC-09 Deny operator user list",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "users"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "0c963030-4414-473a-89e5-65f7077319cf",
+          "_details": {
+            "name": "Forbidden",
+            "detail": "The request was a legal request, but the server is refusing to respond to it. Unlike a 401 Unauthorized response, authenticating will make no difference.",
+            "code": 403,
+            "standardName": "Forbidden"
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "cookies": [],
+          "responseTime": 33,
+          "responseSize": 93,
+          "downloadedBytes": 93
+        },
+        "tests": [
+          {
+            "name": "HTTP 403",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "05bf9881-78f9-459e-9663-b44819f53440",
+          "name": "TC-10 Verify empty test stack",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "simulation",
+              "status"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "46088eb6-ed29-4cd7-9d42-410bbe51d2a6",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 120,
+          "responseSize": 133,
+          "downloadedBytes": 133
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Empty sessions",
+            "status": "passed"
+          },
+          {
+            "name": "Empty detections",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "35f82370-6b36-4e6c-afbb-da16ef720c7f",
+          "name": "TC-11 Reject unconfirmed reset",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "simulation",
+              "reset"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "63056b85-554d-4c12-a6d5-b92abbbf1805",
+          "_details": {
+            "name": "Bad Request",
+            "detail": "The request cannot be fulfilled due to bad syntax.",
+            "code": 400,
+            "standardName": "Bad Request"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "cookies": [],
+          "responseTime": 30,
+          "responseSize": 57,
+          "downloadedBytes": 57
+        },
+        "tests": [
+          {
+            "name": "HTTP 400",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "5c57676f-78dd-4d7b-800b-db1c9c563004",
+          "name": "TC-12 Generate small dataset",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "simulation",
+              "generate"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "57fd6a0d-cade-4fd3-bb6b-6ae1a572d860",
+          "_details": {
+            "name": "Created",
+            "detail": "The request has been fulfilled and resulted in a new resource being created.",
+            "code": 201,
+            "standardName": "Created"
+          },
+          "status": "Created",
+          "code": 201,
+          "cookies": [],
+          "responseTime": 234,
+          "responseSize": 394,
+          "downloadedBytes": 394
+        },
+        "tests": [
+          {
+            "name": "HTTP 201",
+            "status": "passed"
+          },
+          {
+            "name": "Seed 42",
+            "status": "passed"
+          },
+          {
+            "name": "One session persisted",
+            "status": "passed"
+          },
+          {
+            "name": "Detections inserted",
+            "status": "passed"
+          },
+          {
+            "name": "All detections persisted",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "c05fcc84-5f0c-42a5-b930-546832a2ac4f",
+          "name": "TC-13 Verify persisted counts",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "simulation",
+              "status"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "c814f1e5-508e-45eb-98d1-8d34e0fbd3ad",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 57,
+          "responseSize": 135,
+          "downloadedBytes": 135
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Seed counts preserved",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "e73dee35-5672-4dff-84e3-3ed03e7a1379",
+          "name": "TC-14 List seeded sessions",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "6e67fa01-f337-48d7-92f8-2195ed741456",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 46,
+          "responseSize": 390,
+          "downloadedBytes": 390
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated rows",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "77ef28a2-00ee-4b69-a9f0-9783ac1791b8",
+          "name": "TC-15 Create demo session",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "4e46fc28-1940-498b-8a7c-07c6d6f8c8bf",
+          "_details": {
+            "name": "Created",
+            "detail": "The request has been fulfilled and resulted in a new resource being created.",
+            "code": 201,
+            "standardName": "Created"
+          },
+          "status": "Created",
+          "code": 201,
+          "cookies": [],
+          "responseTime": 47,
+          "responseSize": 339,
+          "downloadedBytes": 339
+        },
+        "tests": [
+          {
+            "name": "HTTP 201",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "Demo identity",
+            "status": "passed"
+          },
+          {
+            "name": "Initial notes",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "058f3046-1368-43d2-85c6-b51432bcbbde",
+          "name": "TC-16 Read created session",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "crud-d1b75e8daf214eadb36038027fcaca"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "79b722b7-9e44-44f9-ae86-3a134db9efbe",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 72,
+          "responseSize": 439,
+          "downloadedBytes": 439
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "Same session",
+            "status": "passed"
+          },
+          {
+            "name": "Initial notes persisted",
+            "status": "passed"
+          },
+          {
+            "name": "No tasks",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "445dab2a-4825-4e55-ad8e-76509c898bfd",
+          "name": "TC-17 Update notes",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "crud-d1b75e8daf214eadb36038027fcaca"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "PATCH"
+        },
+        "response": {
+          "id": "318c5818-709c-4726-a377-faf85bf5fb9f",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 43,
+          "responseSize": 340,
+          "downloadedBytes": 340
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "Same session",
+            "status": "passed"
+          },
+          {
+            "name": "Updated notes",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "33615f39-8d84-42b2-b3fb-4ce396400469",
+          "name": "TC-18 Verify persisted update",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "crud-d1b75e8daf214eadb36038027fcaca"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "caaea1de-0b51-42c4-bd80-57e2f49040a8",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 53,
+          "responseSize": 440,
+          "downloadedBytes": 440
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Same session",
+            "status": "passed"
+          },
+          {
+            "name": "Stored notes",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "e27109a9-a4d7-4413-8992-89d615361871",
+          "name": "TC-19 Require confirmation",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "crud-d1b75e8daf214eadb36038027fcaca"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "DELETE"
+        },
+        "response": {
+          "id": "847cc62b-0435-437f-b275-0de10c94ca07",
+          "_details": {
+            "name": "Bad Request",
+            "detail": "The request cannot be fulfilled due to bad syntax.",
+            "code": 400,
+            "standardName": "Bad Request"
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "cookies": [],
+          "responseTime": 25,
+          "responseSize": 57,
+          "downloadedBytes": 57
+        },
+        "tests": [
+          {
+            "name": "HTTP 400",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "cb71668c-fc42-490d-964f-5f2992f9bed8",
+          "name": "TC-20 Deny operator deletion",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "crud-d1b75e8daf214eadb36038027fcaca"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [
+              {
+                "key": "confirm_delete",
+                "value": "true"
+              }
+            ],
+            "variable": []
+          },
+          "method": "DELETE"
+        },
+        "response": {
+          "id": "ade813b7-4845-409a-b5bf-a1342a5064ba",
+          "_details": {
+            "name": "Forbidden",
+            "detail": "The request was a legal request, but the server is refusing to respond to it. Unlike a 401 Unauthorized response, authenticating will make no difference.",
+            "code": 403,
+            "standardName": "Forbidden"
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "cookies": [],
+          "responseTime": 25,
+          "responseSize": 93,
+          "downloadedBytes": 93
+        },
+        "tests": [
+          {
+            "name": "HTTP 403",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "e2ca8c0e-3822-4853-a288-7a8b0d1628b7",
+          "name": "TC-21 Delete demo session",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "crud-d1b75e8daf214eadb36038027fcaca"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [
+              {
+                "key": "confirm_delete",
+                "value": "true"
+              }
+            ],
+            "variable": []
+          },
+          "method": "DELETE"
+        },
+        "response": {
+          "id": "1d361382-f5ed-498b-a46a-f6bdd02993af",
+          "_details": {
+            "name": "No Content",
+            "detail": "The server successfully processed the request, but is not returning any content.",
+            "code": 204,
+            "standardName": "No Content"
+          },
+          "status": "No Content",
+          "code": 204,
+          "cookies": [],
+          "responseTime": 60,
+          "responseSize": 0,
+          "downloadedBytes": 0
+        },
+        "tests": [
+          {
+            "name": "HTTP 204",
+            "status": "passed"
+          },
+          {
+            "name": "Empty response",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "1cb5aed4-e27d-414f-8cd7-b8168d7d2d6e",
+          "name": "TC-22 Verify session is absent",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "crud-d1b75e8daf214eadb36038027fcaca"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "a401dc40-c19a-438a-bbb8-f53f8b7a4b13",
+          "_details": {
+            "name": "Not Found",
+            "detail": "The requested resource could not be found but may be available again in the future. Subsequent requests by the client are permissible.",
+            "code": 404,
+            "standardName": "Not Found"
+          },
+          "status": "Not Found",
+          "code": 404,
+          "cookies": [],
+          "responseTime": 24,
+          "responseSize": 69,
+          "downloadedBytes": 69
+        },
+        "tests": [
+          {
+            "name": "HTTP 404",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "a2404544-a77a-49f0-9e24-d11c7c08b793",
+          "name": "TC-23 Verify seed unchanged",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "simulation",
+              "status"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "5297cf35-27bc-4915-997c-1f27f8c25602",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 44,
+          "responseSize": 135,
+          "downloadedBytes": 135
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Seed counts preserved",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "7e5200be-26a2-4b69-8c9c-7946245c0ebf",
+          "name": "TC-24 Reject forged provenance",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "feaa4c1e-d19b-4c23-be20-05f65a5fc46f",
+          "_details": {
+            "name": "Unprocessable Content",
+            "detail": "The request was well-formed but was unable to be followed due to semantic errors.",
+            "code": 422,
+            "standardName": "Unprocessable Entity (WebDAV) (RFC 4918)"
+          },
+          "status": "Unprocessable Content",
+          "code": 422,
+          "cookies": [],
+          "responseTime": 20,
+          "responseSize": 128,
+          "downloadedBytes": 128
+        },
+        "tests": [
+          {
+            "name": "HTTP 422",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "c38d8b46-a415-4d59-949b-7e932eb1cfdc",
+          "name": "TC-25 Reject invalid seed",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "10be65a3-7ae3-4363-83b1-061cd54dcd98",
+          "_details": {
+            "name": "Unprocessable Content",
+            "detail": "The request was well-formed but was unable to be followed due to semantic errors.",
+            "code": 422,
+            "standardName": "Unprocessable Entity (WebDAV) (RFC 4918)"
+          },
+          "status": "Unprocessable Content",
+          "code": 422,
+          "cookies": [],
+          "responseTime": 43,
+          "responseSize": 141,
+          "downloadedBytes": 141
+        },
+        "tests": [
+          {
+            "name": "HTTP 422",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "c26564c1-0c1d-4216-bd7b-1587a0776652",
+          "name": "TC-26 Reject empty notes",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "sess-bdd640fb-0667-1ad11c80317f"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "PATCH"
+        },
+        "response": {
+          "id": "9eef08e0-b833-4e31-9325-4e78560fe5be",
+          "_details": {
+            "name": "Unprocessable Content",
+            "detail": "The request was well-formed but was unable to be followed due to semantic errors.",
+            "code": 422,
+            "standardName": "Unprocessable Entity (WebDAV) (RFC 4918)"
+          },
+          "status": "Unprocessable Content",
+          "code": 422,
+          "cookies": [],
+          "responseTime": 22,
+          "responseSize": 147,
+          "downloadedBytes": 147
+        },
+        "tests": [
+          {
+            "name": "HTTP 422",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "4417090e-efdf-43da-b2f1-842b875ef386",
+          "name": "TC-27 Deny operator creation",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "a658c3b6-9e78-41da-99f9-ad45b6706595",
+          "_details": {
+            "name": "Forbidden",
+            "detail": "The request was a legal request, but the server is refusing to respond to it. Unlike a 401 Unauthorized response, authenticating will make no difference.",
+            "code": 403,
+            "standardName": "Forbidden"
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "cookies": [],
+          "responseTime": 24,
+          "responseSize": 93,
+          "downloadedBytes": 93
+        },
+        "tests": [
+          {
+            "name": "HTTP 403",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "d08edb6c-68e4-4e89-86ae-3df2f8a43aa7",
+          "name": "TC-28 Deny operator update",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "sess-bdd640fb-0667-1ad11c80317f"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "PATCH"
+        },
+        "response": {
+          "id": "752afc79-ca49-4145-81c5-dc96a1dfd200",
+          "_details": {
+            "name": "Forbidden",
+            "detail": "The request was a legal request, but the server is refusing to respond to it. Unlike a 401 Unauthorized response, authenticating will make no difference.",
+            "code": 403,
+            "standardName": "Forbidden"
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "cookies": [],
+          "responseTime": 22,
+          "responseSize": 93,
+          "downloadedBytes": 93
+        },
+        "tests": [
+          {
+            "name": "HTTP 403",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "fb89cc6c-66f7-49d9-ae1d-25ff07969fbe",
+          "name": "TC-29 Protect seeded session",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "sess-bdd640fb-0667-1ad11c80317f"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "PATCH"
+        },
+        "response": {
+          "id": "20a83018-4008-4971-a7c7-3cd1ff3c5526",
+          "_details": {
+            "name": "Conflict",
+            "detail": "Indicates that the request could not be processed because of conflict in the request, such as an edit conflict.",
+            "code": 409,
+            "standardName": "Conflict"
+          },
+          "status": "Conflict",
+          "code": 409,
+          "cookies": [],
+          "responseTime": 29,
+          "responseSize": 52,
+          "downloadedBytes": 52
+        },
+        "tests": [
+          {
+            "name": "HTTP 409",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "b22efd08-755a-4f9c-bcea-dcff4d8b9d4e",
+          "name": "TC-30 Verify seeded session",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "sessions",
+              "sess-bdd640fb-0667-1ad11c80317f"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "a86b7ffa-ca0f-497b-95f3-b2d96c7dfc92",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 74,
+          "responseSize": 5472,
+          "downloadedBytes": 5472
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "Five linked tasks",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "a045b25f-83c4-4719-9583-24a3640a5b5d",
+          "name": "TC-31 List tasks",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "tasks"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [
+              {
+                "key": "session_id",
+                "value": "sess-bdd640fb-0667-1ad11c80317f"
+              }
+            ],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "32a3e9cc-7a19-49c7-988b-44bacfc66757",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 31,
+          "responseSize": 2264,
+          "downloadedBytes": 2264
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated rows",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "29cca106-4f4c-4bc4-972f-c88b5ab0a5b0",
+          "name": "TC-32 Read task detail",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "tasks",
+              "tsk-ccc56569-f9e8-a3692999b735"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "35ce70ee-ed26-4926-8486-63eed9536d89",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 61,
+          "responseSize": 1879,
+          "downloadedBytes": 1879
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "Linked session",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "8e274e8f-b105-4dda-aa64-7ade5ae1d3cb",
+          "name": "TC-33 Read operations",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "operations"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [
+              {
+                "key": "task_id",
+                "value": "tsk-ccc56569-f9e8-a3692999b735"
+              }
+            ],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "fbab0e6c-82b5-4324-8858-2ccf6be6efbb",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 35,
+          "responseSize": 869,
+          "downloadedBytes": 869
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated rows",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "5805050f-14d6-4299-a575-0cfdaee18aef",
+          "name": "TC-34 Read decisions",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "decisions"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [
+              {
+                "key": "session_id",
+                "value": "sess-bdd640fb-0667-1ad11c80317f"
+              }
+            ],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "5af3fbba-cf31-4ff3-acd8-a780602ede86",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 37,
+          "responseSize": 2722,
+          "downloadedBytes": 2722
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated rows",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "3f7a6c5e-e8af-4c80-b96b-5d5d7c1c1794",
+          "name": "TC-35 List detections",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "detections"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [
+              {
+                "key": "session_id",
+                "value": "sess-bdd640fb-0667-1ad11c80317f"
+              }
+            ],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "b8eb24f0-735e-4b07-908e-28c179b3723d",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 45,
+          "responseSize": 14422,
+          "downloadedBytes": 14422
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated rows",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "f23cd25c-1bf5-460a-8a76-eb5dc8af6f4c",
+          "name": "TC-36 Read detection",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "detections",
+              "det-11e9cdaa-6e69-81a35d3d9e56"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "ed50b9ad-9f72-4e31-972e-8e94fd4ef4dc",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 41,
+          "responseSize": 636,
+          "downloadedBytes": 636
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "Linked session",
+            "status": "passed"
+          },
+          {
+            "name": "Normalized confidence",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "f91a184e-9a22-4b49-a297-0653996ce0e4",
+          "name": "TC-37 List system events",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "system-events"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "37d7993b-7db5-46fa-84fc-e6319b506516",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 48,
+          "responseSize": 729,
+          "downloadedBytes": 729
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated rows",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "a07020e4-cce2-4414-99f6-2ff9a0290586",
+          "name": "TC-38 Resolve simulated event",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "system-events",
+              "evt-c04a96c4-f3b6-3fe1d1843324"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "PATCH"
+        },
+        "response": {
+          "id": "6abe3a9f-72ca-4916-92df-adeb1c25dd65",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 42,
+          "responseSize": 362,
+          "downloadedBytes": 362
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "Resolved",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "ca1bbf04-ef9a-42e7-8028-c8df44858cf5",
+          "name": "TC-39 Read devices",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "devices"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "004175e6-559c-4310-9b0d-68e05408b21f",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 52,
+          "responseSize": 1130,
+          "downloadedBytes": 1130
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated rows",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "18f50162-8696-40e2-b0a4-a89e0082a195",
+          "name": "TC-40 Read model registry",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "models"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "38c5a53c-7a86-4c16-983c-6a608ac0e1e7",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 27,
+          "responseSize": 645,
+          "downloadedBytes": 645
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated rows",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "53679e1e-eed7-4c57-89c6-01e90d8aea3a",
+          "name": "TC-41 Read analytics overview",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "analytics",
+              "overview"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "8d89edf4-488c-443e-af63-1f2fea2f3b9b",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 114,
+          "responseSize": 2041,
+          "downloadedBytes": 2041
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "One session",
+            "status": "passed"
+          },
+          {
+            "name": "Matches MongoDB count",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "9903e0bf-844d-46bd-8e43-e723e7d30caf",
+          "name": "TC-42 Read produce classes",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "analytics",
+              "produce-classes"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "9c0acac1-90d5-4245-bb34-b6365456aba4",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 37,
+          "responseSize": 456,
+          "downloadedBytes": 456
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "All detections classified",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "13c2032e-6515-4975-9d15-8c76de0a4e49",
+          "name": "TC-43 Read operation outcomes",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "analytics",
+              "operation-outcomes"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "22cf4ba5-9f7e-4b6d-b011-72c09682e19e",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 47,
+          "responseSize": 486,
+          "downloadedBytes": 486
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Simulated provenance",
+            "status": "passed"
+          },
+          {
+            "name": "One batch",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "863f815c-cc56-46de-a513-171ee8522df0",
+          "name": "TC-44 Check Gemini approval gate",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "analytics",
+              "ai-summary"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "686ddb72-9da7-4f70-94a9-e188ba2cd7ef",
+          "_details": {
+            "name": "Service Unavailable",
+            "detail": "The server is currently unavailable (because it is overloaded or down for maintenance). Generally, this is a temporary state.",
+            "code": 503,
+            "standardName": "Service Unavailable"
+          },
+          "status": "Service Unavailable",
+          "code": 503,
+          "cookies": [],
+          "responseTime": 28,
+          "responseSize": 75,
+          "downloadedBytes": 75
+        },
+        "tests": [
+          {
+            "name": "HTTP 503",
+            "status": "passed"
+          },
+          {
+            "name": "Cloud use disabled",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "bcd1fe54-f28e-40c1-833d-7b23b37b253e",
+          "name": "TC-45 Read access audit",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "audit-logs"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "b536aff0-57de-403a-9754-daa6df90b1f8",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 51,
+          "responseSize": 2291,
+          "downloadedBytes": 2291
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          },
+          {
+            "name": "Denials recorded",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "a3a474f9-9305-4b88-965d-1e51ed82ae12",
+          "name": "TC-46 End operator session",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "logout"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "afcb1cbf-38cd-4559-ae1f-76daeebd9a56",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 44,
+          "responseSize": 143,
+          "downloadedBytes": 143
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "8a4e0b7c-67fd-4fe3-ac4d-9ed095cfd3bb",
+          "name": "TC-47 End admin session",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "logout"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "POST"
+        },
+        "response": {
+          "id": "a00b6353-b116-44b9-a7a1-5a56d06c644a",
+          "_details": {
+            "name": "OK",
+            "detail": "Standard response for successful HTTP requests. The actual response will depend on the request method used. In a GET request, the response will contain an entity corresponding to the requested resource. In a POST request the response will contain an entity describing or containing the result of the action.",
+            "code": 200,
+            "standardName": "OK"
+          },
+          "status": "OK",
+          "code": 200,
+          "cookies": [],
+          "responseTime": 40,
+          "responseSize": 143,
+          "downloadedBytes": 143
+        },
+        "tests": [
+          {
+            "name": "HTTP 200",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      },
+      {
+        "iterationCount": 0,
+        "requestExecuted": {
+          "id": "5e68ae04-fed8-462e-b6c9-6963ac76e1c7",
+          "name": "TC-48 Reject revoked session",
+          "url": {
+            "protocol": "http",
+            "port": "18080",
+            "path": [
+              "api",
+              "v1",
+              "auth",
+              "me"
+            ],
+            "host": [
+              "127",
+              "0",
+              "0",
+              "1"
+            ],
+            "query": [],
+            "variable": []
+          },
+          "method": "GET"
+        },
+        "response": {
+          "id": "90f4bf9c-b0e4-4de0-8b29-4e1253876163",
+          "_details": {
+            "name": "Unauthorized",
+            "detail": "Similar to 403 Forbidden, but specifically for use when authentication is possible but has failed or not yet been provided. The response must include a WWW-Authenticate header field containing a challenge applicable to the requested resource.",
+            "code": 401,
+            "standardName": "Unauthorized"
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "cookies": [],
+          "responseTime": 15,
+          "responseSize": 66,
+          "downloadedBytes": 66
+        },
+        "tests": [
+          {
+            "name": "HTTP 401",
+            "status": "passed"
+          }
+        ],
+        "errors": []
+      }
+    ],
+    "runError": null
+  }
+}

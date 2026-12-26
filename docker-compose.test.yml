@@ -1,0 +1,66 @@
+# Dedicated, disposable databases. No external DB ports or development volumes.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: post_harvest_test
+      MYSQL_USER: post_harvest_app
+      MYSQL_PASSWORD: ${TEST_DB_PASSWORD:?Run scripts/run_api_tests.ps1}
+    tmpfs:
+      - /var/lib/mysql
+    volumes:
+      - ./tmp/api-tests/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./database/mysql/seed/01_devices_and_models_seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+      - ./database/mysql/migrations/02_auth_rbac_tables.sql:/docker-entrypoint-initdb.d/03_auth.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  mongodb:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_DATABASE: post_harvest_telemetry
+    tmpfs:
+      - /data/db
+      - /data/configdb
+    volumes:
+      - ./tmp/api-tests/collections.js:/docker-entrypoint-initdb.d/01_collections.js:ro
+      - ./tmp/api-tests/indexes.js:/docker-entrypoint-initdb.d/02_indexes.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 4s
+      timeout: 7s
+      retries: 35
+  backend:
+    image: ${TEST_BACKEND_IMAGE:-ph-dbms-api-test:local}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      ENVIRONMENT: testing
+      DATABASE_URL: mysql+pymysql://post_harvest_app:${TEST_DB_PASSWORD}@mysql:3306/post_harvest_test
+      MONGODB_URI: mongodb://mongodb:27017/post_harvest_telemetry
+      DATA_SOURCE_MODE: SIMULATION
+      DEFAULT_ADMIN_PASSWORD: ${TEST_ADMIN_PASSWORD:?Missing test admin password}
+      DEFAULT_OPERATOR_PASSWORD: ${TEST_OPERATOR_PASSWORD:?Missing test operator password}
+      JWT_SECRET_KEY: ${TEST_SIGNING_KEY:?Missing ephemeral signing key}
+      GEMINI_CLOUD_APPROVED: "false"
+      GEMINI_API_KEY: ""
+    volumes:
+      - ./scripts/check_persistence.py:/app/check_persistence.py:ro
+      - ./backend:/app/backend:ro
+      - ./simulator:/app/simulator:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18080:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 3s
+      timeout: 5s
+      retries: 30

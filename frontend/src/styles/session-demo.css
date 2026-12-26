@@ -1,0 +1,52 @@
+.crud-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr);
+  gap: 18px;
+  align-items: start;
+  color: #213448;
+  font-size: 13px;
+}
+.crud-layout h2 { font-size: 16px; margin: 0; font-weight: 650; }
+.crud-layout .surface-card { padding: 20px; }
+.crud-heading, .crud-footer, .crud-seed {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.crud-heading span { color: #09685f; font-weight: 600; }
+.crud-run progress {
+  width: 100%; height: 6px; display: block; accent-color: var(--teal); margin: 16px 0;
+}
+.crud-run ol { padding: 0; list-style: none; margin: 0; }
+.crud-run li {
+  display: grid; grid-template-columns: 18px 1fr 55px 74px 55px;
+  align-items: center; padding: 15px 8px; gap: 10px; border-bottom: 1px solid #edf1f3;
+}
+.crud-run small, .crud-footer, .crud-aside dt {
+  font-size: 12px; color: #566a7c; display: block;
+}
+.crud-run li > small, .crud-run li > span { text-align: right; font-variant-numeric: tabular-nums; }
+.crud-run li > span, .crud-run code { font-size: 12px; }
+.crud-run code { font-weight: 600; }
+.crud-run li.current { background: #f0f9f8; border-radius: 7px; }
+.crud-run li.passed > svg, .crud-run li.passed > span { color: #087165; font-weight: 700; }
+.crud-run li.error { color: #a3302d; }
+.crud-footer { display: flex; padding: 15px 0 4px; }
+.crud-run .alert { margin: 14px 0 0; }
+.crud-aside, .crud-aside section { display: grid; gap: 14px; min-width: 0; }
+.crud-aside dl, .crud-aside dd { margin: 0; }
+.crud-aside dd { font-weight: 600; overflow-wrap: anywhere; }
+.crud-aside dt:not(:first-child) { margin-top: 11px; }
+.crud-aside dd:first-of-type { font: 12px/1.6 monospace; }
+.crud-seed input { width: 110px; padding: 6px 9px; border: 1px solid #b7c7cf; border-radius: 6px; }
+.crud-consent { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; }
+.crud-consent input { accent-color: var(--teal); margin-top: 3px; }
+@media (max-width: 1120px) {
+  .crud-layout { grid-template-columns: 1fr; }
+  .crud-aside { grid-template-columns: repeat(2,minmax(0,1fr)); grid-row: 1; }
+}
+@media (max-width: 640px) {
+  .crud-aside { grid-template-columns: 1fr; }
+  .crud-run li { grid-template-columns: 18px 1fr auto; gap: 4px 8px; padding: 12px 0; }
+  .crud-run li > span { grid-column: 2; text-align: left; }
+  .crud-run li > small { grid-column: 3; }
+  .crud-layout .surface-card { padding: 14px; }
+}

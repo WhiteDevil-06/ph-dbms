@@ -1,0 +1,1 @@
+﻿{"seed": 42, "scale": "small", "provenance": "SIMULATED", "counts": {"sessions": 1, "tasks": 5, "operations": 10, "decisions": 5, "system_events": 2, "detections": 24, "telemetry_logs": 5}, "mysql": "8.4.13", "mongodb": "8.0.40", "python": "3.13.18", "fastapi": "0.115.14"}

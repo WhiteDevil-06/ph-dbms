@@ -1,0 +1,4 @@
+# Preserve generated reports byte-for-byte across Windows and Linux checkouts.
+*.pdf binary
+results.html binary
+*.json -text whitespace=cr-at-eol

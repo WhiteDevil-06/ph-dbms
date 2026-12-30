@@ -57,8 +57,8 @@ services:
     container_name: post_harvest_backend
     restart: "no"
     environment:
-      - ENVIRONMENT=development
-      - DEBUG=True
+      - ENVIRONMENT=${ENVIRONMENT:-development}
+      - DEBUG=${DEBUG:-True}
       - LOG_LEVEL=INFO
       - BACKEND_HOST=0.0.0.0
       - BACKEND_PORT=8000
@@ -67,15 +67,15 @@ services:
       - MYSQL_DATABASE=${MYSQL_DATABASE:-post_harvest_db}
       - MYSQL_USER=${MYSQL_USER:-post_harvest_app}
       - MYSQL_PASSWORD=${MYSQL_PASSWORD:-apppassword_local}
-      - DATABASE_URL=mysql+pymysql://${MYSQL_USER:-post_harvest_app}:${MYSQL_PASSWORD:-apppassword_local}@mysql:3306/${MYSQL_DATABASE:-post_harvest_db}
       - MONGODB_HOST=mongodb
       - MONGODB_PORT=27017
       - MONGODB_DATABASE=${MONGODB_DATABASE:-post_harvest_telemetry}
       - MONGODB_USER=${MONGODB_USER:-admin}
       - MONGODB_PASSWORD=${MONGODB_PASSWORD:-adminpassword_local}
-      - MONGODB_URI=mongodb://${MONGODB_USER:-admin}:${MONGODB_PASSWORD:-adminpassword_local}@mongodb:27017/${MONGODB_DATABASE:-post_harvest_telemetry}?authSource=admin
       - DATA_SOURCE_MODE=SIMULATION
       - SIMULATION_DEFAULT_SEED=42
+      - DEFAULT_ADMIN_PASSWORD
+      - DEFAULT_OPERATOR_PASSWORD
       - JWT_SECRET_KEY=${JWT_SECRET_KEY:-ph-dbms-local-dev-jwt-secret-key-change-in-production-0123456789}
       - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-480}
       - GEMINI_CLOUD_APPROVED=${GEMINI_CLOUD_APPROVED:-false}

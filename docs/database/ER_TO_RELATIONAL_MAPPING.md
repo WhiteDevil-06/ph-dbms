@@ -7,15 +7,15 @@ This document maps each entity, attribute, and relationship from `ER_DIAGRAM_SOU
 
 ## 2. Entity-to-Table Mapping Summary
 
-| ER Entity | Relational Table | Primary Key (Source) | Source Attributes | Proposed Relational Foreign Keys | Status |
+| ER Entity | Relational Table | Primary Key (Source) | Source Attributes | Foreign keys and references | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **SESSION** | `session` | `session_id` | `start_time`, `end_time`, `environment`, `session_status`, `notes` | None | **CONFIRMED** |
-| **TASK** | `task` | `task_id` | `task_type`, `target_description`, `priority`, `creation_time`, `start_time`, `end_time`, `task_status` | `session_id` (FK to `session`) | **CONFLICTING** (Schema shows erroneous `FK task_id`) |
-| **DECISION** | `decision` | `decision_id` | `decision_time`, `decision_type`, `selected_action`, `rationale`, `input_reference` | `session_id` (FK to `session`), `task_id` (FK to `task`, nullable) | **CONFLICTING** (Schema shows typo `rescription`) |
-| **OPERATION** | `operation` | `operation_id` | `operation_type`, `start_time`, `end_time`, `operation_status`, `result` | `task_id` (FK to `task`), `device_id` (FK to `device`) | **NEEDS_DECISION** (ER omitted direct line to `device`) |
+| **TASK** | `task` | `task_id` | `task_type`, `target_description`, `priority`, `creation_time`, `start_time`, `end_time`, `task_status` | `session_id` (FK to `session`) | **CONFIRMED (DEC-01)** |
+| **DECISION** | `decision` | `decision_id` | `decision_time`, `decision_type`, `selected_action`, `rationale`, `input_reference` | `session_id` (FK to `session`), `task_id` (FK to `task`, nullable) | **CONFIRMED (DEC-02)** |
+| **OPERATION** | `operation` | `operation_id` | `operation_type`, `start_time`, `end_time`, `operation_status`, `result` | `task_id` (FK to `task`), `device_id` (FK to `device`) | **CONFIRMED (DEC-03)** |
 | **DEVICE** | `device` | `device_id` | `device_name`, `device_type`, `device_status`, `description` | None | **CONFIRMED** |
 | **AI_MODEL** | `ai_model` | `model_id` | `model_name`, `model_version`, `configuration`, `created_at` | None | **CONFIRMED** |
-| **DETECTION** | `detection` | `detection_id` | `detection_time`, `class_label`, `confidence_score`, `bounding_box`, `frame_reference` | In Schema: `session_id`, `model_id`, `device_id`. In DFD: mapped to MongoDB. | **CONFLICTING** (Dual SQL/NoSQL modeling) |
+| **DETECTION** | MongoDB `detections` | `detection_id` | `detection_time`, `class_label`, `confidence_score`, `bounding_box`, `frame_reference` | Document references to `session_id`, `model_id`, `device_id`. | **CONFIRMED (DEC-04)** |
 | **SYSTEM_EVENT** | `system_event` | `event_id` | `event_time`, `event_type`, `description`, `resolution_status` | `device_id` (FK to `device`), `operation_id` (FK to `operation`, nullable) | **AMBIGUOUS** (ER lines cross and show two diamonds: `logs` and `performs`) |
 
 ---
@@ -33,8 +33,8 @@ This document maps each entity, attribute, and relationship from `ER_DIAGRAM_SOU
 ### 3.2 Relationship: `contains` (SESSION - DETECTION)
 - **Entities**: `SESSION` and `DETECTION`
 - **Cardinality (Source)**: `SESSION [1]` to `DETECTION [N]`
-- **Relational Mapping**: If stored in MySQL, `session_id` is an FK in `DETECTION`. If stored in MongoDB, `session_id` is a required top-level field in the detection document.
-- **Status**: **NEEDS_DECISION** (pending final data store allocation).
+- **Relational Mapping**: MongoDB detection documents require a top-level `session_id` reference to the MySQL session.
+- **Status**: **CONFIRMED (DEC-04)**.
 
 ### 3.3 Relationship: `records` (SESSION - DECISION)
 - **Entities**: `SESSION` and `DECISION`
@@ -46,7 +46,7 @@ This document maps each entity, attribute, and relationship from `ER_DIAGRAM_SOU
 - **Entities**: `TASK` and `DECISION`
 - **Cardinality (Source)**: `TASK [0..N]` to `DECISION [0..1]`
 - **Relational Mapping**: Foreign key `task_id` placed on `DECISION` referencing `TASK(task_id)`. Because a decision can be made at the session level before a task is initialized, `task_id` must be `NULLABLE`.
-- **Status**: **IMPORTANT / NEEDS_DECISION**.
+- **Status**: **CONFIRMED (DEC-05)**.
 
 ### 3.5 Relationship: `includes` (TASK - OPERATION)
 - **Entities**: `TASK` and `OPERATION`

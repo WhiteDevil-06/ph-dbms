@@ -2,6 +2,8 @@
 
 **SOURCE FACT** — The exercise uses simulated data only. The [PDF report](reports/Session-CRUD-and-API-Testing.pdf) covers the 25 December 2026 Postman run and the separate 26 December browser checks on implementation `e05b06f`. Download [the Postman HTML](reports/results.html) and open it in a browser for individual assertions. The [JSON results](reports/results.json) and [database evidence](reports/persistence.json) are also available.
 
+See the [30 December regression report](reports/e2e-2026-12-30.md) for the follow-up checks.
+
 ## Run the dashboard demonstration
 
 1. With the [backend](../../backend/README.md) and both databases running, start the [dashboard](../../frontend/README.md) and sign in as ADMIN.

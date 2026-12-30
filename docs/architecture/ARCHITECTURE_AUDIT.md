@@ -48,17 +48,14 @@ The purpose of this audit is to systematically expose ambiguities, graphical dra
 
 ---
 
-## 4. Decisions Required from the Project Team Before Schema Implementation
+## 4. Confirmed team decisions
 
-Before Rakshith executes DDL migrations and Rahul implements database repositories, the project team must formally confirm and record decisions for the following items in `docs/decisions/DECISION_LOG.md`:
+The [decision log](../decisions/DECISION_LOG.md) records the resolutions of the source discrepancies above.
 
-1. **[DEC-01] Self-Referencing FK in TASK**: Confirm removal of `FK task_id` from `TASK` so `task_id` is strictly the primary key, and `session_id` is the parent foreign key.
-2. **[DEC-02] Typo Removal in DECISION**: Confirm omission of `rescription` and adoption of `rationale TEXT` as the authoritative column.
-3. **[DEC-03] OPERATION to DEVICE Foreign Key**: Confirm inclusion of `device_id` as a foreign key on `OPERATION`.
-4. **[DEC-04] Authoritative Data Store Allocation (DETECTION & SYSTEM_EVENT)**:
-   - Confirm whether `DETECTION` resides exclusively in MongoDB Community Server 8.0 or if a relational stub table is maintained in MySQL.
-   - Confirm whether `SYSTEM_EVENT` resides in MySQL as structured operational events, with raw telemetry in MongoDB `telemetry_logs`.
-5. **[DEC-05] Nullability of Foreign Keys**:
-   - Confirm `DECISION.task_id` is nullable (a decision can occur at the session level before a specific task is spawned).
-   - Confirm `SYSTEM_EVENT.operation_id` is nullable (system events can be device-level without an active operation).
-
+| Decision | Resolution |
+| --- | --- |
+| DEC-01 | The task primary key is `task_id`. Its parent reference is `session_id`. |
+| DEC-02 | `rationale` holds the decision justification. The schema omits the typo `rescription`. |
+| DEC-03 | Each operation references a device through `device_id`. |
+| DEC-04 | MongoDB owns detections and raw telemetry. MySQL owns structured system events. |
+| DEC-05 | Both `decision.task_id` and `system_event.operation_id` allow null values. |

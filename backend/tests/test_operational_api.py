@@ -2,20 +2,16 @@
 
 from datetime import timedelta
 import json
+import re
 from typing import Any, Dict, List
 from unittest.mock import Mock
 import httpx
 from pymongo.errors import PyMongoError
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from backend.app.api.operational import get_optional_mongo_db
 from backend.app.core.config import settings
-from backend.app.core.security import login_rate_limiter
-from backend.app.database.base import Base
 from backend.app.database.mysql import get_db
 from backend.app.main import app
 from backend.app.models import (
@@ -28,7 +24,6 @@ from backend.app.models import (
     Task,
 )
 from backend.app.services import ai_summary_service
-from backend.app.services.auth_service import ensure_auth_tables_and_seed_users
 from simulator.generators.data_generator import SimulationGenerator
 
 
@@ -64,7 +59,7 @@ class FakeCollection:
                 if "$gte" in cond and (val is None or val < cond["$gte"]):
                     return False
                 if "$regex" in cond:
-                    if val is None or cond["$regex"].lower() not in str(val).lower():
+                    if val is None or not re.search(cond["$regex"], str(val), re.I):
                         return False
             elif val != cond:
                 return False
@@ -130,60 +125,32 @@ class FakeMongoDatabase:
 
 
 @pytest.fixture()
-def operational_client():
-    """
-    TestClient seeded with deterministic simulation records in SQLite + fake MongoDB.
-    """
-    login_rate_limiter.reset_all()
-    test_engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(bind=test_engine)
-    TestingSessionLocal = sessionmaker(
-        autocommit=False, autoflush=False, bind=test_engine
-    )
-
+def operational_client(api_db, monkeypatch):
     dataset = SimulationGenerator(seed=42, scale="small").generate()
-    seed_db = TestingSessionLocal()
-    ensure_auth_tables_and_seed_users(db_session=seed_db)
-
-    for d in dataset.devices:
-        seed_db.add(Device(**d))
-    for m in dataset.models:
-        seed_db.add(AIModel(**m))
-    for s in dataset.sessions:
-        seed_db.add(SessionModel(**s))
-    for t in dataset.tasks:
-        seed_db.add(Task(**t))
-    for dec in dataset.decisions:
-        seed_db.add(Decision(**dec))
-    for op in dataset.operations:
-        seed_db.add(Operation(**op))
-    for ev in dataset.system_events:
-        seed_db.add(SystemEvent(**ev))
-    seed_db.commit()
-    seed_db.close()
+    with api_db() as seed_db:
+        for d in dataset.devices:
+            seed_db.add(Device(**d))
+        for m in dataset.models:
+            seed_db.add(AIModel(**m))
+        for s in dataset.sessions:
+            seed_db.add(SessionModel(**s))
+        for t in dataset.tasks:
+            seed_db.add(Task(**t))
+        for dec in dataset.decisions:
+            seed_db.add(Decision(**dec))
+        for op in dataset.operations:
+            seed_db.add(Operation(**op))
+        for ev in dataset.system_events:
+            seed_db.add(SystemEvent(**ev))
+        seed_db.commit()
 
     fake_mongo = FakeMongoDatabase(dataset.detections)
 
-    def override_get_db():
-        db = TestingSessionLocal()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    app.dependency_overrides[get_optional_mongo_db] = lambda: fake_mongo
-
-    try:
-        with TestClient(app) as client:
-            yield client, dataset
-    finally:
-        app.dependency_overrides.clear()
-        login_rate_limiter.reset_all()
+    monkeypatch.setitem(
+        app.dependency_overrides, get_optional_mongo_db, lambda: fake_mongo
+    )
+    with TestClient(app) as client:
+        yield client, dataset
 
 
 def _auth_headers(client: TestClient) -> Dict[str, str]:
@@ -627,3 +594,37 @@ def test_demo_delete_fails_closed(operational_client, monkeypatch):
         )
         assert client.get(url, headers=headers).status_code == 200
     assert len(set(ids)) == len(ids)
+
+
+def test_detection_filter_is_literal(operational_client):
+    client, dataset = operational_client
+    headers = _auth_headers(client)
+    url = "/api/v1/detections"
+    for value in (".*", ".*("):
+        response = client.get(url, headers=headers, params={"session_id": value})
+        assert response.status_code == 200
+        assert response.json() == []
+        assert response.headers["X-Total-Count"] == "0"
+    prefix = dataset.detections[0]["session_id"][:15].upper()
+    response = client.get(url, headers=headers, params={"session_id": prefix})
+    assert response.status_code == 200
+    assert response.json()
+    assert all(prefix in item["session_id"].upper() for item in response.json())
+
+
+def test_detection_outage_is_not_an_empty_result(operational_client, monkeypatch):
+    client, dataset = operational_client
+    headers = _auth_headers(client)
+
+    def unavailable(*args, **kwargs):
+        raise PyMongoError("internal error details")
+
+    monkeypatch.setattr(FakeCollection, "count_documents", unavailable)
+    monkeypatch.setattr(FakeCollection, "find_one", unavailable)
+    for suffix in ("", "/" + dataset.detections[0]["detection_id"]):
+        response = client.get("/api/v1/detections" + suffix, headers=headers)
+        assert response.status_code == 503
+        assert "internal error details" not in response.text
+    session_id = dataset.sessions[0]["session_id"]
+    response = client.get(f"/api/v1/sessions/{session_id}", headers=headers)
+    assert response.status_code == 503

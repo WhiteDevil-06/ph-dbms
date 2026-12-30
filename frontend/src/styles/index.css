@@ -1252,12 +1252,9 @@ a {
   position: relative;
 }
 
-.simulation-fab {
-  position: fixed;
-  z-index: 15;
-  right: 24px;
-  bottom: 20px;
-  display: inline-flex;
+.simulation-shortcut {
+  display: flex;
+  margin: 18px 0 0 auto;
   min-height: 39px;
   align-items: center;
   gap: 8px;
@@ -1271,11 +1268,11 @@ a {
   font-weight: 650;
 }
 
-.simulation-fab::after {
+.simulation-shortcut::after {
   content: "Simulation controls";
 }
 
-.simulation-fab:hover {
+.simulation-shortcut:hover {
   background: #096b65;
 }
 
@@ -1585,7 +1582,7 @@ a {
 
 .task-board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(175px, 1fr));
+  grid-template-columns: repeat(5, minmax(175px, 1fr));
   gap: 12px;
   margin-bottom: 15px;
   overflow-x: auto;
@@ -1961,7 +1958,7 @@ a {
 }
 
 .operation-chart {
-  width: min(100%, 540px);
+  width: 100%;
 }
 
 .severity-legend {
@@ -2225,7 +2222,7 @@ a {
 
 .overview-lower-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   gap: 13px;
 }
 
@@ -2324,11 +2321,6 @@ a {
 }
 
 @media (max-width: 860px) {
-  .simulation-fab {
-    right: 18px;
-    bottom: 16px;
-  }
-
   .analytics-grid {
     grid-template-columns: 1fr;
   }
@@ -2389,7 +2381,7 @@ a {
   }
 
   .task-board {
-    grid-template-columns: repeat(4, 190px);
+    grid-template-columns: repeat(5, 190px);
     padding-bottom: 5px;
   }
 
@@ -2412,11 +2404,6 @@ a {
 
   .analytics-summary > div {
     min-height: 86px;
-  }
-
-  .simulation-fab {
-    right: 11px;
-    bottom: 12px;
   }
 
   .detail-surface--modal {
@@ -2879,7 +2866,8 @@ a {
     grid-template-columns: 1fr;
   }
 
-  .logout-button span {
+  .topbar .breadcrumbs,
+  .topbar .user-chip__avatar {
     display: none;
   }
 }
@@ -3020,6 +3008,8 @@ a {
 }
 
 .task-lane__cards {
+  max-height: 60vh;
+  overflow-y: auto;
   display: grid;
   gap: 8px;
   padding: 10px;

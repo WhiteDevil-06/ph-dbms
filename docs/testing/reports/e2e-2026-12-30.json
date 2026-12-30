@@ -1,0 +1,50 @@
+{
+  "postman": {
+    "iterations": {
+      "executed": 1,
+      "errors": 0
+    },
+    "executedRequests": {
+      "executed": 48,
+      "errors": 0
+    },
+    "prerequestScripts": {
+      "executed": 48,
+      "errors": 0
+    },
+    "postresponseScripts": {
+      "executed": 48,
+      "errors": 0
+    },
+    "tests": {
+      "executed": 105,
+      "failed": 0,
+      "passed": 105,
+      "skipped": 0
+    },
+    "timeStats": {
+      "responseAverage": 48.020833333333336,
+      "responseMin": 15,
+      "responseMax": 320,
+      "responseStandardDeviation": 61.593928807734166
+    }
+  },
+  "persistence": {
+    "seed": 42,
+    "scale": "small",
+    "provenance": "SIMULATED",
+    "counts": {
+      "sessions": 1,
+      "tasks": 5,
+      "operations": 10,
+      "decisions": 5,
+      "system_events": 2,
+      "detections": 24,
+      "telemetry_logs": 5
+    },
+    "mysql": "8.4.13",
+    "mongodb": "8.0.40",
+    "python": "3.13.18",
+    "fastapi": "0.115.14"
+  }
+}

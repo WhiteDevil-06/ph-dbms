@@ -7,50 +7,16 @@ from datetime import datetime, timedelta, timezone
 import jwt
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
 
 from backend.app.core.config import settings
-from backend.app.core.security import hash_password, login_rate_limiter, verify_password
-from backend.app.database.base import Base
-from backend.app.database.mysql import get_db
+from backend.app.core.security import hash_password, verify_password
 from backend.app.main import app
-from backend.app.services.auth_service import ensure_auth_tables_and_seed_users
 
 
 @pytest.fixture()
-def auth_client():
-    """Isolated in-memory SQLite database with seeded ADMIN and OPERATOR accounts."""
-    login_rate_limiter.reset_all()
-    test_engine = create_engine(
-        "sqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(bind=test_engine)
-    TestingSessionLocal = sessionmaker(
-        autocommit=False, autoflush=False, bind=test_engine
-    )
-
-    seed_db = TestingSessionLocal()
-    ensure_auth_tables_and_seed_users(db_session=seed_db)
-    seed_db.close()
-
-    def override_get_db():
-        db = TestingSessionLocal()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    try:
-        with TestClient(app) as client:
-            yield client
-    finally:
-        app.dependency_overrides.clear()
-        login_rate_limiter.reset_all()
+def auth_client(api_db):
+    with TestClient(app) as client:
+        yield client
 
 
 def _login(client: TestClient, username: str, password: str):

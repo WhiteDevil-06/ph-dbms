@@ -12,7 +12,9 @@ from simulator.generators.database_loader import (
     reset_simulated_data,
 )
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s"
+)
 logger = logging.getLogger("simulator")
 
 
@@ -45,7 +47,10 @@ def main():
         type=str,
         default="insert",
         choices=["insert", "dry-run", "export"],
-        help="Execution mode: insert into database, dry-run (generate and display counts), or export to JSON.",
+        help=(
+            "Execution mode: insert into database, dry-run (generate and display "
+            "counts), or export to JSON."
+        ),
     )
     parser.add_argument(
         "--output",
@@ -69,7 +74,10 @@ def main():
     # Handle Reset Operation
     if args.reset:
         if not args.confirm:
-            logger.error("Error: --reset requires explicit --confirm flag to prevent accidental data loss.")
+            logger.error(
+                "Error: --reset requires explicit --confirm flag "
+                "to prevent accidental data loss."
+            )
             sys.exit(1)
 
         logger.info("Purging simulated operational data...")

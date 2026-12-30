@@ -188,9 +188,15 @@ def get_session_detail(
     task_count, op_count, decision_count = mysql_repository.get_session_related_counts(
         db, session_id
     )
-    detection_count = mongo_repository.count_detections_for_session(
-        session_id, mongo_db=mongo_db
-    )
+    try:
+        detection_count = mongo_repository.count_detections_for_session(
+            session_id, mongo_db=mongo_db
+        )
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Session detection count unavailable. Check MongoDB and retry.",
+        ) from exc
     tasks, _ = mysql_repository.list_tasks(
         db, session_id=session_id, limit=100, offset=0
     )
@@ -262,15 +268,21 @@ def get_detections(
     offset: int = 0,
     mongo_db: Optional[Database] = None,
 ) -> Tuple[List[DetectionItem], int]:
-    docs, total = mongo_repository.list_detections(
-        session_id=session_id,
-        class_label=class_label,
-        min_confidence=min_confidence,
-        model_id=model_id,
-        limit=limit,
-        offset=offset,
-        mongo_db=mongo_db,
-    )
+    try:
+        docs, total = mongo_repository.list_detections(
+            session_id=session_id,
+            class_label=class_label,
+            min_confidence=min_confidence,
+            model_id=model_id,
+            limit=limit,
+            offset=offset,
+            mongo_db=mongo_db,
+        )
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Detections are unavailable. Check MongoDB and retry.",
+        ) from exc
     return [DetectionItem.model_validate(doc) for doc in docs], total
 
 
@@ -279,7 +291,13 @@ def get_detection_detail(
     *,
     mongo_db: Optional[Database] = None,
 ) -> DetectionItem:
-    doc = mongo_repository.get_detection_by_id(detection_id, mongo_db=mongo_db)
+    try:
+        doc = mongo_repository.get_detection_by_id(detection_id, mongo_db=mongo_db)
+    except PyMongoError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Detections are unavailable. Check MongoDB and retry.",
+        ) from exc
     if doc is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

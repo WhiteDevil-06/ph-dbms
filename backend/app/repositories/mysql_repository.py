@@ -123,7 +123,12 @@ def list_tasks(
         )
 
     total = query.count()
-    items = query.order_by(Task.creation_time.desc()).offset(offset).limit(limit).all()
+    items = (
+        query.order_by(Task.creation_time.desc(), Task.task_id)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
     return items, total
 
 

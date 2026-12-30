@@ -17,7 +17,7 @@ The dashboard provides operators, engineers, and researchers with real-time oper
    - **Loading**: Skeleton placeholder or accessible progress indicator.
    - **Empty**: Informative message when zero records exist (with button to trigger demo seed if enabled).
    - **Error**: Friendly alert message detailing network/API issue without exposing backend stack traces.
-3. **Data Boundary**: Frontend components consume only endpoints defined in [API_CONTRACT.md](file:///c:/Users/raksh/OneDrive/Desktop/Post-Harvest-DBMS/docs/api/API_CONTRACT.md). No direct database queries or credentials exist in browser memory.
+3. **Data Boundary**: Frontend components consume only endpoints defined in [API_CONTRACT.md](../api/API_CONTRACT.md). No direct database queries or credentials exist in browser memory.
 
 ---
 

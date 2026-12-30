@@ -48,7 +48,9 @@ DEFAULT_DEVICES: List[Dict[str, Any]] = [
         "device_name": "Overhead Inspection Camera A1",
         "device_type": "RGB_CAMERA",
         "device_status": "ONLINE",
-        "description": "High-resolution industrial camera mounted above grading conveyor line 1.",
+        "description": (
+            "High-resolution industrial camera mounted above grading conveyor line 1."
+        ),
         "provenance": "SIMULATED",
     },
     {
@@ -56,7 +58,10 @@ DEFAULT_DEVICES: List[Dict[str, Any]] = [
         "device_name": "Produce Depth Sensor D1",
         "device_type": "DEPTH_SENSOR",
         "device_status": "ONLINE",
-        "description": "Structured-light 3D camera for produce volume estimation and grasp planning.",
+        "description": (
+            "Structured-light 3D camera for produce volume estimation "
+            "and grasp planning."
+        ),
         "provenance": "SIMULATED",
     },
     {
@@ -64,7 +69,9 @@ DEFAULT_DEVICES: List[Dict[str, Any]] = [
         "device_name": "Delta Sorting Manipulator M1",
         "device_type": "ROBOTIC_ARM",
         "device_status": "ONLINE",
-        "description": "4-DOF high-speed parallel manipulator equipped with soft vacuum gripper.",
+        "description": (
+            "4-DOF high-speed parallel manipulator equipped with soft vacuum gripper."
+        ),
         "provenance": "SIMULATED",
     },
     {
@@ -72,7 +79,10 @@ DEFAULT_DEVICES: List[Dict[str, Any]] = [
         "device_name": "Field Bin Transport AGV T1",
         "device_type": "AGV_CHASSIS",
         "device_status": "ONLINE",
-        "description": "Autonomous mobile robotic base for transporting sorted produce crates to storage.",
+        "description": (
+            "Autonomous mobile robotic base for transporting sorted produce "
+            "crates to storage."
+        ),
         "provenance": "SIMULATED",
     },
 ]

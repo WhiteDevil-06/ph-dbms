@@ -16,5 +16,5 @@ These files represent the authoritative primary source material. **They must be 
 ## 2. Integrity and Storage Policy
 - **Directory Path**: `docs/diagrams/`
 - **Immutability Rule**: Under no circumstances should these original files be replaced with edited versions. If reconstructed, redrawn, or modernized vector diagrams are produced, they must be saved under distinct filenames (e.g. `ER_DIAGRAM_REVISED_v1.png`).
-- **Audit Requirement**: Any implementation discrepancy observed between these diagrams is logged in [ARCHITECTURE_AUDIT.md](file:///c:/Users/raksh/OneDrive/Desktop/Post-Harvest-DBMS/docs/architecture/ARCHITECTURE_AUDIT.md).
+- **Audit Requirement**: Any implementation discrepancy observed between these diagrams is logged in [ARCHITECTURE_AUDIT.md](../architecture/ARCHITECTURE_AUDIT.md).
 

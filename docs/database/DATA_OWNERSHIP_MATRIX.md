@@ -17,8 +17,8 @@ The allocation reconciles the conceptual ER diagram, relational 3NF schema, and 
 | **DECISION** | MySQL 8.4 | **MySQL** (`decision` table) | None | `session_id` FK, `task_id` FK (nullable) | **CONFIRMED** |
 | **DEVICE** | MySQL 8.4 | **MySQL** (`device` table) | None | N/A | **CONFIRMED** |
 | **AI_MODEL** | MySQL 8.4 | **MySQL** (`ai_model` table) | Optional MongoDB config store | `model_id` | **CONFIRMED** |
-| **DETECTION** | MongoDB 8.0 | **MongoDB** (`detections` collection) | None (or lean SQL stub) | Documents store `session_id`, `model_id`, `device_id` referencing MySQL PKs | **PROPOSED / NEEDS_DECISION** |
-| **SYSTEM_EVENT** | MySQL 8.4 | **MySQL** (`system_event` table) | MongoDB (`telemetry_logs` for unstructured/high-frequency logs) | MySQL stores structured operational events; MongoDB stores raw device telemetry streams | **PROPOSED / NEEDS_DECISION** |
+| **DETECTION** | MongoDB 8.0 | **MongoDB** (`detections` collection) | None | Documents store `session_id`, `model_id`, `device_id` referencing MySQL PKs | **CONFIRMED (DEC-04)** |
+| **SYSTEM_EVENT** | MySQL 8.4 | **MySQL** (`system_event` table) | MongoDB (`telemetry_logs` for unstructured/high-frequency logs) | MySQL stores structured operational events; MongoDB stores raw device telemetry streams | **CONFIRMED (DEC-04)** |
 
 ---
 

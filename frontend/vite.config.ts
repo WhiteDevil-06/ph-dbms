@@ -16,7 +16,7 @@ export default defineConfig({
           if (id.includes("/node_modules/recharts/")) {
             return "recharts";
           }
-          if (id.includes("/node_modules/victory-vendor/")) {
+          if (id.includes("/node_modules/victory-vendor/") || id.includes("/node_modules/lodash/")) {
             return "chart-vendor";
           }
           if (/\/node_modules\/d3-[^/]+\//.test(id)) {

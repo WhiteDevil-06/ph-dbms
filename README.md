@@ -88,6 +88,15 @@ Comprehensive documentation is organized inside `docs/`:
 
 See [TECH_STACK.md](docs/architecture/TECH_STACK.md) for full environmental prerequisite instructions.
 
+Use Node.js 22.12 or newer for the dashboard. After pulling dependency changes,
+rebuild the backend and run `npm ci` in `frontend` before starting Vite.
+
+The development defaults are for local simulation. Outside development and tests,
+set a private JWT secret of at least 32 characters, both seed account passwords
+and the MySQL and MongoDB passwords. Changing seed credentials does not rotate
+existing accounts. Local Python accepts explicit `DATABASE_URL` and `MONGODB_URI`
+overrides. Compose builds the addresses from the individual database settings.
+
 ### Option A: Docker Compose (Recommended — MySQL + MongoDB + FastAPI)
 1. Start **Docker Desktop**, then build and start the database and backend containers:
    ```powershell
@@ -100,7 +109,7 @@ See [TECH_STACK.md](docs/architecture/TECH_STACK.md) for full environmental prer
 2. Start the React dashboard in a second terminal:
    ```powershell
    cd frontend
-   npm install
+   npm ci
    npm run dev
    ```
    - Open `http://localhost:5173` (Vite proxies `/api` and `/health` to `http://localhost:8000`).
@@ -127,9 +136,17 @@ python -m simulator.generators.main --seed 42 --scale demo --mode dry-run
 ```
 
 ### Automated Tests & Frontend Checks
+Use Python 3.13 to match the backend Docker image. Pytest reports the current
+test count when it runs.
+
 ```powershell
-# Backend test suite (30 tests: models, database, simulator, auth/RBAC, operational APIs)
+# Backend tests for models, database, simulator, auth/RBAC and operational APIs
 .venv\Scripts\python.exe -m pytest backend/tests -v
+
+# Install the development tools once, then check both Python modules
+.venv\Scripts\python.exe -m pip install black flake8
+.venv\Scripts\python.exe -m flake8 backend simulator
+.venv\Scripts\python.exe -m black --check backend simulator
 
 # Frontend static checks & production build
 cd frontend

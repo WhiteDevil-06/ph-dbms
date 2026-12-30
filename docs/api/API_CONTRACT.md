@@ -161,6 +161,12 @@ be checked (503). The simulation does not call the bulk reset endpoint.
   - **Response 200 OK**: Detailed task object with linked operations and decision.
 
 ### 3.5 Detections (`/api/v1/detections`)
+
+The session filter matches a literal, case-insensitive substring. Detection lists,
+detection details and session details return HTTP 503 when MongoDB cannot provide
+the required records or count. A successful empty list means the query ran and
+found no matches.
+
 - **`GET /api/v1/detections`**
   - **Query Params**: `session_id`, `class_label`, `min_confidence` (float 0.0-1.0), `limit` (default 50), `offset`.
   - **Response 200 OK**: Array of detection objects from MongoDB.

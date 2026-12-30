@@ -1,6 +1,7 @@
 """PyMongo repository functions for MongoDB detections and telemetry analytics."""
 
 import logging
+import re
 from typing import Any, Dict, List, Optional, Tuple
 from pymongo.database import Database
 from pymongo.errors import PyMongoError
@@ -30,11 +31,11 @@ def list_detections(
 ) -> Tuple[List[Dict[str, Any]], int]:
     db = _resolve_mongo_db(mongo_db)
     if db is None:
-        return [], 0
+        raise PyMongoError("Detection store unavailable")
 
     query: Dict[str, Any] = {}
     if session_id:
-        query["session_id"] = {"$regex": session_id.strip(), "$options": "i"}
+        query["session_id"] = {"$regex": re.escape(session_id.strip()), "$options": "i"}
     if class_label:
         query["class_label"] = class_label.strip()
     if min_confidence is not None:
@@ -54,7 +55,7 @@ def list_detections(
         return list(cursor), total
     except PyMongoError as exc:
         logger.warning("MongoDB list_detections failed: %s", type(exc).__name__)
-        return [], 0
+        raise
 
 
 def get_detection_by_id(
@@ -64,12 +65,12 @@ def get_detection_by_id(
 ) -> Optional[Dict[str, Any]]:
     db = _resolve_mongo_db(mongo_db)
     if db is None:
-        return None
+        raise PyMongoError("Detection store unavailable")
     try:
         return db["detections"].find_one({"detection_id": detection_id}, {"_id": 0})
     except PyMongoError as exc:
         logger.warning("MongoDB get_detection_by_id failed: %s", type(exc).__name__)
-        return None
+        raise
 
 
 def has_session_references(session_id: str, mongo_db: Optional[Database]) -> bool:
@@ -89,14 +90,14 @@ def count_detections_for_session(
 ) -> int:
     db = _resolve_mongo_db(mongo_db)
     if db is None:
-        return 0
+        raise PyMongoError("Detection store unavailable")
     try:
         return int(db["detections"].count_documents({"session_id": session_id}))
     except PyMongoError as exc:
         logger.warning(
             "MongoDB count_detections_for_session failed: %s", type(exc).__name__
         )
-        return 0
+        raise
 
 
 def get_detection_stats(

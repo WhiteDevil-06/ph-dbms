@@ -36,6 +36,7 @@ def in_memory_db():
         yield session
     finally:
         session.close()
+        test_engine.dispose()
 
 
 def test_table_names():

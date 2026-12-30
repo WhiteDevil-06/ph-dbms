@@ -15,14 +15,14 @@ All displayed operational data is clearly identified as simulated.
 
 ## Setup
 
-Requirements: Node.js 20+ and npm 10+.
+Requirements: Node.js 20.19.x or 22.12+ and npm 10+. This branch was tested with Node 24.
 
 From the repository root, start the backend using the project's documented
 setup, then run:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 

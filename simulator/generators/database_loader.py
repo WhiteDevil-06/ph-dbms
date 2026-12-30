@@ -66,7 +66,11 @@ def insert_dataset_into_databases(
         try:
             # 1. Devices (insert or merge)
             for d_data in dataset.devices:
-                existing = db_session.query(Device).filter_by(device_id=d_data["device_id"]).first()
+                existing = (
+                    db_session.query(Device)
+                    .filter_by(device_id=d_data["device_id"])
+                    .first()
+                )
                 if not existing:
                     dev = Device(**d_data)
                     db_session.add(dev)
@@ -74,7 +78,11 @@ def insert_dataset_into_databases(
 
             # 2. Models
             for m_data in dataset.models:
-                existing = db_session.query(AIModel).filter_by(model_id=m_data["model_id"]).first()
+                existing = (
+                    db_session.query(AIModel)
+                    .filter_by(model_id=m_data["model_id"])
+                    .first()
+                )
                 if not existing:
                     model = AIModel(**m_data)
                     db_session.add(model)
@@ -84,7 +92,11 @@ def insert_dataset_into_databases(
 
             # 3. Sessions
             for s_data in dataset.sessions:
-                existing = db_session.query(SessionModel).filter_by(session_id=s_data["session_id"]).first()
+                existing = (
+                    db_session.query(SessionModel)
+                    .filter_by(session_id=s_data["session_id"])
+                    .first()
+                )
                 if not existing:
                     s_obj = SessionModel(**s_data)
                     db_session.add(s_obj)
@@ -93,7 +105,11 @@ def insert_dataset_into_databases(
 
             # 4. Tasks
             for t_data in dataset.tasks:
-                existing = db_session.query(TaskModel).filter_by(task_id=t_data["task_id"]).first()
+                existing = (
+                    db_session.query(TaskModel)
+                    .filter_by(task_id=t_data["task_id"])
+                    .first()
+                )
                 if not existing:
                     t_obj = TaskModel(**t_data)
                     db_session.add(t_obj)
@@ -102,7 +118,11 @@ def insert_dataset_into_databases(
 
             # 5. Decisions
             for dec_data in dataset.decisions:
-                existing = db_session.query(DecisionModel).filter_by(decision_id=dec_data["decision_id"]).first()
+                existing = (
+                    db_session.query(DecisionModel)
+                    .filter_by(decision_id=dec_data["decision_id"])
+                    .first()
+                )
                 if not existing:
                     dec_obj = DecisionModel(**dec_data)
                     db_session.add(dec_obj)
@@ -111,7 +131,11 @@ def insert_dataset_into_databases(
 
             # 6. Operations
             for op_data in dataset.operations:
-                existing = db_session.query(OperationModel).filter_by(operation_id=op_data["operation_id"]).first()
+                existing = (
+                    db_session.query(OperationModel)
+                    .filter_by(operation_id=op_data["operation_id"])
+                    .first()
+                )
                 if not existing:
                     op_obj = OperationModel(**op_data)
                     db_session.add(op_obj)
@@ -120,7 +144,11 @@ def insert_dataset_into_databases(
 
             # 7. System Events
             for ev_data in dataset.system_events:
-                existing = db_session.query(SystemEventModel).filter_by(event_id=ev_data["event_id"]).first()
+                existing = (
+                    db_session.query(SystemEventModel)
+                    .filter_by(event_id=ev_data["event_id"])
+                    .first()
+                )
                 if not existing:
                     ev_obj = SystemEventModel(**ev_data)
                     db_session.add(ev_obj)
@@ -145,21 +173,31 @@ def insert_dataset_into_databases(
         try:
             if dataset.detections:
                 try:
-                    res = mongo_db["detections"].insert_many(dataset.detections, ordered=False)
+                    res = mongo_db["detections"].insert_many(
+                        dataset.detections, ordered=False
+                    )
                     records_inserted["detections"] = len(res.inserted_ids)
                 except BulkWriteError as bwe:
                     inserted = bwe.details.get("nInserted", 0)
                     records_inserted["detections"] = inserted
-                    logger.info("MongoDB detections: inserted %d, duplicate keys skipped", inserted)
+                    logger.info(
+                        "MongoDB detections: inserted %d, duplicate keys skipped",
+                        inserted,
+                    )
 
             if dataset.telemetry_logs:
                 try:
-                    res = mongo_db["telemetry_logs"].insert_many(dataset.telemetry_logs, ordered=False)
+                    res = mongo_db["telemetry_logs"].insert_many(
+                        dataset.telemetry_logs, ordered=False
+                    )
                     records_inserted["telemetry_logs"] = len(res.inserted_ids)
                 except BulkWriteError as bwe:
                     inserted = bwe.details.get("nInserted", 0)
                     records_inserted["telemetry_logs"] = inserted
-                    logger.info("MongoDB telemetry_logs: inserted %d, duplicate keys skipped", inserted)
+                    logger.info(
+                        "MongoDB telemetry_logs: inserted %d, duplicate keys skipped",
+                        inserted,
+                    )
         except Exception as exc:
             logger.error("Error inserting MongoDB documents: %s", exc)
             raise
@@ -179,7 +217,8 @@ def reset_simulated_data(
     """
     if not confirm:
         raise ValueError(
-            "Purge aborted: resetting simulated data requires explicit confirmation (confirm=True)."
+            "Purge aborted: resetting simulated data requires explicit "
+            "confirmation (confirm=True)."
         )
 
     purged_counts = {
@@ -201,19 +240,27 @@ def reset_simulated_data(
         try:
             # Delete in reverse foreign key order
             purged_counts["system_events"] = (
-                db_session.query(SystemEventModel).filter_by(provenance="SIMULATED").delete()
+                db_session.query(SystemEventModel)
+                .filter_by(provenance="SIMULATED")
+                .delete()
             )
             purged_counts["operations"] = (
-                db_session.query(OperationModel).filter_by(provenance="SIMULATED").delete()
+                db_session.query(OperationModel)
+                .filter_by(provenance="SIMULATED")
+                .delete()
             )
             purged_counts["decisions"] = (
-                db_session.query(DecisionModel).filter_by(provenance="SIMULATED").delete()
+                db_session.query(DecisionModel)
+                .filter_by(provenance="SIMULATED")
+                .delete()
             )
             purged_counts["tasks"] = (
                 db_session.query(TaskModel).filter_by(provenance="SIMULATED").delete()
             )
             purged_counts["sessions"] = (
-                db_session.query(SessionModel).filter_by(provenance="SIMULATED").delete()
+                db_session.query(SessionModel)
+                .filter_by(provenance="SIMULATED")
+                .delete()
             )
             db_session.commit()
         except Exception as exc:
@@ -230,7 +277,9 @@ def reset_simulated_data(
         try:
             res_det = mongo_db["detections"].delete_many({"provenance": "SIMULATED"})
             purged_counts["detections"] = res_det.deleted_count
-            res_telem = mongo_db["telemetry_logs"].delete_many({"provenance": "SIMULATED"})
+            res_telem = mongo_db["telemetry_logs"].delete_many(
+                {"provenance": "SIMULATED"}
+            )
             purged_counts["telemetry_logs"] = res_telem.deleted_count
         except Exception as exc:
             logger.error("Failed to reset MongoDB simulation data: %s", exc)

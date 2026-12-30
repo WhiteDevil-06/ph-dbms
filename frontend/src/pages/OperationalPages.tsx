@@ -768,6 +768,8 @@ function priorityClass(priority: string): string {
   }
 }
 
+const boardPageSize = 200;
+
 function TasksPage() {
   const [view, setView] = useState<"list" | "board">("list");
   const [taskStatus, setTaskStatus] = useState("");
@@ -784,8 +786,8 @@ function TasksPage() {
       priority: priority || undefined,
       task_type: taskType || undefined,
       search: search.trim() || undefined,
-      limit: view === "board" ? 100 : limit,
-      offset: view === "board" ? 0 : offset,
+      limit: view === "board" ? boardPageSize : limit,
+      offset,
     }),
     [taskStatus, priority, taskType, search, limit, offset, view],
   );
@@ -801,6 +803,7 @@ function TasksPage() {
       IN_PROGRESS: [],
       COMPLETED: [],
       FAILED: [],
+      CANCELLED: [],
     };
     for (const item of items) {
       if (lanes[item.task_status]) {
@@ -838,7 +841,7 @@ function TasksPage() {
               <button
                 aria-pressed={view === "list"}
                 className={view === "list" ? "selected" : ""}
-                onClick={() => setView("list")}
+                onClick={() => { setView("list"); setOffset(0); }}
                 type="button"
               >
                 <ClipboardList size={15} /> List
@@ -846,7 +849,7 @@ function TasksPage() {
               <button
                 aria-pressed={view === "board"}
                 className={view === "board" ? "selected" : ""}
-                onClick={() => setView("board")}
+                onClick={() => { setView("board"); setOffset(0); }}
                 type="button"
               >
                 <Boxes size={15} /> Board
@@ -951,47 +954,67 @@ function TasksPage() {
           ))}
         </TableCard>
       ) : (
-        <section className="task-board" aria-label="Tasks by status">
-          {(["PENDING", "IN_PROGRESS", "COMPLETED", "FAILED"] as const).map((laneStatus) => {
-            const laneItems = groupedTasks[laneStatus] ?? [];
-            return (
-              <div className="task-lane" key={laneStatus}>
-                <header>
-                  <span>{laneStatus.replace(/_/g, " ")}</span>
-                  <span className="lane-count">{laneItems.length}</span>
-                </header>
-                {tasks.isLoading ? (
-                  <div className="task-lane__empty">
-                    <LoadingState label="Loading" />
-                  </div>
-                ) : laneItems.length === 0 ? (
-                  <div className="task-lane__empty">
-                    <ClipboardList size={18} />
-                    <span>No {laneStatus.toLowerCase().replace(/_/g, " ")} tasks.</span>
-                  </div>
-                ) : (
-                  <div className="task-lane__cards">
-                    {laneItems.slice(0, 15).map((task) => (
-                      <button
-                        className="task-card"
-                        key={task.task_id}
-                        onClick={() => setSelectedTaskId(task.task_id)}
-                        type="button"
-                      >
-                        <div className="task-card__top">
-                          <code>{shortId(task.task_id)}</code>
-                          <span className={priorityClass(task.priority)}>{task.priority}</span>
-                        </div>
-                        <strong>{task.task_type.replace(/_/g, " ")}</strong>
-                        <span>{task.target_description ?? "—"}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </section>
+        <div>
+          <nav className="pagination" aria-label="Task board pages">
+            <span aria-live="polite">
+              {tasks.isFetching ? "Loading tasks" : total === 0 ? "No matching tasks" :
+                `Showing ${offset + 1} to ${offset + items.length} of ${total} tasks`}
+            </span>
+            <div>
+              <button aria-label="Previous board page" className="icon-button"
+                disabled={offset === 0 || tasks.isFetching}
+                onClick={() => setOffset(Math.max(0, offset - boardPageSize))} type="button">
+                <ChevronLeft size={16} />
+              </button>
+              <button aria-label="Next board page" className="icon-button"
+                disabled={offset + boardPageSize >= total || tasks.isFetching}
+                onClick={() => setOffset(offset + boardPageSize)} type="button">
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </nav>
+          <section className="task-board" aria-label="Tasks by status">
+            {Object.keys(groupedTasks).map((laneStatus) => {
+              const laneItems = groupedTasks[laneStatus] ?? [];
+              return (
+                <div className="task-lane" key={laneStatus}>
+                  <header>
+                    <span>{laneStatus.replace(/_/g, " ")}</span>
+                    <span className="lane-count">{laneItems.length}</span>
+                  </header>
+                  {tasks.isLoading ? (
+                    <div className="task-lane__empty">
+                      <LoadingState label="Loading" />
+                    </div>
+                  ) : laneItems.length === 0 ? (
+                    <div className="task-lane__empty">
+                      <ClipboardList size={18} />
+                      <span>No {laneStatus.toLowerCase().replace(/_/g, " ")} tasks.</span>
+                    </div>
+                  ) : (
+                    <div className="task-lane__cards">
+                      {laneItems.map((task) => (
+                        <button
+                          className="task-card"
+                          key={task.task_id}
+                          onClick={() => setSelectedTaskId(task.task_id)}
+                          type="button"
+                        >
+                          <div className="task-card__top">
+                            <code>{shortId(task.task_id)}</code>
+                            <span className={priorityClass(task.priority)}>{task.priority}</span>
+                          </div>
+                          <strong>{task.task_type.replace(/_/g, " ")}</strong>
+                          <span>{task.target_description ?? "—"}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        </div>
       )}
       <section className="surface-card timeline-card">
         <div className="data-table-heading">
@@ -2020,10 +2043,10 @@ function AnalyticsPage() {
           title="Produce quality distribution"
         >
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={classBars}>
+            <BarChart data={classBars} layout="vertical">
               <CartesianGrid stroke="#edf1f3" strokeDasharray="3 3" />
-              <XAxis dataKey="category" tick={{ fontSize: 9 }} />
-              <YAxis tick={{ fontSize: 10 }} />
+              <XAxis type="number" tick={{ fontSize: 10 }} />
+              <YAxis type="category" dataKey="category" interval={0} width={110} tick={{ fontSize: 9 }} />
               <Tooltip />
               <Legend />
               <Bar dataKey="count" name="Detections" fill="#168c83" radius={[4, 4, 0, 0]} />
@@ -2064,7 +2087,7 @@ function AnalyticsPage() {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={trendData}>
               <CartesianGrid stroke="#edf1f3" strokeDasharray="3 3" />
-              <XAxis dataKey="batch" tick={{ fontSize: 10 }} />
+              <XAxis interval={trendData.length <= 10 ? 0 : "preserveStartEnd"} dataKey="batch" tick={{ fontSize: 10 }} />
               <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
               <Tooltip />
               <Legend />
@@ -2078,6 +2101,7 @@ function AnalyticsPage() {
           </ResponsiveContainer>
         </ChartPanel>
         <ChartPanel
+          className="analytics-grid__wide"
           isEmpty={cycleData.length === 0}
           isLoading={outcomes.isLoading}
           subtitle="Elapsed operation time (seconds) by category."
@@ -2259,7 +2283,7 @@ export function OperationalPage({ module }: { module: ModuleKey }) {
         {page}
         <button
           aria-label="Open simulation controls"
-          className="simulation-fab"
+          className="simulation-shortcut"
           onClick={() => setControlsOpen(true)}
           title="Simulation controls"
           type="button"
